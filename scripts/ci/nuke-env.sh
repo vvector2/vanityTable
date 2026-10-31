@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Stops and removes one whole AWS environment: everything in its Terraform state, including the
-# Listings table (all decisions), the Cognito user pool (and its UI user), the Lightsail service,
+# Listings table (all decisions), the Searches table, the Cognito user pool (and its UI user), the Lightsail service,
 # the sync Lambda, CloudFront, the buckets and the ECR images. The counterpart of deploy.sh.
 # Usage: ./scripts/ci/nuke-env.sh --env dev|prod [--yes]
 #   --env  Environment: settings and AWS account from infra/environments/<env>.tfvars, state bucket

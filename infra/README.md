@@ -85,7 +85,7 @@ Each account has its own OIDC provider and one role, `github-actions-<env>`, bot
 AWS_PROFILE=<dev profile> ./scripts/ci/nuke-env.sh --env dev
 ```
 
-Destroys everything in the state, including the Listings table (all decisions) and the Cognito user pool. It turns off their deletion protection with the AWS CLI first, and asks you to type the environment name unless you pass `--yes`. Like the deploy scripts, it stops unless you are signed in to that environment's account. The state bucket is kept.
+Destroys everything in the state, including the Listings table (all decisions), the Searches table and the Cognito user pool. It turns off their deletion protection with the AWS CLI first, and asks you to type the environment name unless you pass `--yes`. Like the deploy scripts, it stops unless you are signed in to that environment's account. The state bucket is kept.
 
 From GitHub: Actions → **Destroy environment** → Run workflow (from `master`), pick the environment and type its name again. The job waits for approval on the GitHub environment, then runs `scripts/ci/nuke-env.sh --env <env> --yes` as `github-actions-<env>`. It shares the deploy queue, so it never runs alongside a deploy.
 

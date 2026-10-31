@@ -205,8 +205,9 @@ smoke_test() {
 }
 
 # Reads a top-level attribute of a resource in the state, empty when the resource is not there.
+# state show fails for a missing resource; with pipefail and set -e that would end the caller.
 state_attr() {
-  tf state show -no-color "$1" 2>/dev/null \
+  { tf state show -no-color "$1" 2>/dev/null || true; } \
     | sed -n "s/^[[:space:]]*$2[[:space:]]*=[[:space:]]*\"\(.*\)\"$/\1/p" | head -n1
 }
 
@@ -220,19 +221,22 @@ tf_plan_destroy() {
   tf plan -destroy -input=false -out=tfplan -var-file="$var_file" -var api_image_tag= -var sync_image_tag=
 }
 
-# Applies the destroy plan from tf_plan_destroy. The table and the user pool are protected against
-# deletion (modules/common), so Terraform cannot remove them until the protection is off. Done with
-# the AWS CLI so the Terraform code keeps the protection for every other apply.
+# Applies the destroy plan from tf_plan_destroy. The Listings and Searches tables and the user pool
+# are protected against deletion (modules/common), so Terraform cannot remove them until the
+# protection is off. Done with the AWS CLI so the Terraform code keeps the protection for every
+# other apply. A table added with deletion_protection_enabled must be listed here too.
 tf_destroy() {
   step "Turning off deletion protection"
-  local table pool
-  table="$(state_attr module.common.aws_dynamodb_table.listings name)"
-  if [[ -n "$table" ]]; then
-    aws dynamodb update-table --region "$region" --table-name "$table" \
-      --no-deletion-protection-enabled >/dev/null
-    aws dynamodb wait table-exists --region "$region" --table-name "$table"
-    echo "DynamoDB table $table"
-  fi
+  local resource table pool
+  for resource in listings searches; do
+    table="$(state_attr "module.common.aws_dynamodb_table.$resource" name)"
+    if [[ -n "$table" ]]; then
+      aws dynamodb update-table --region "$region" --table-name "$table" \
+        --no-deletion-protection-enabled >/dev/null
+      aws dynamodb wait table-exists --region "$region" --table-name "$table"
+      echo "DynamoDB table $table"
+    fi
+  done
   pool="$(state_attr module.common.aws_cognito_user_pool.main id)"
   if [[ -n "$pool" ]]; then
     # update-user-pool resets every setting it is not given; harmless here, the pool is deleted next.
