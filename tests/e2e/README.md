@@ -4,9 +4,8 @@ One browser test that runs the real user flow against the whole app, on your mac
 GitHub Actions:
 
 1. sign in (dev Cognito hosted page)
-2. describe a search to AI search (`POST /chat/search`), answer its price question, and create
-   the search with an image (multipart `POST /searches`); for now through the API with the
-   signed-in UI's token, as the UI has no AI search screens yet
+2. describe a search in the AI search box, answer its price question, add a reference image and
+   click **Utwórz wyszukiwanie**
 3. open it and click **Skanuj teraz**
 4. accept one listing, reject another
 5. go back to **Moje wyszukiwania**
