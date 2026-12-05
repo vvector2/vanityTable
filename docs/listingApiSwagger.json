@@ -1238,9 +1238,18 @@
       "Body_create_search_searches_post": {
         "properties": {
           "search": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string",
+                "format": "binary",
+                "contentMediaType": "application/octet-stream"
+              }
+            ],
             "title": "Search",
-            "description": "JSON: `title` and `criteria` (CreateSearchRequest)"
+            "description": "JSON: `title` and `criteria` (CreateSearchRequest); text or a JSON part"
           },
           "image": {
             "type": "string",

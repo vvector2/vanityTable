@@ -172,6 +172,19 @@ def test_create_search_with_image(client: Any, s3_keys: Any, searches_table: Any
     assert client.get(f"/searches/{body['id']}").json()["imageUrl"]
 
 
+def test_search_part_as_json_file(client: Any) -> None:
+    # The UI appends the search JSON as a Blob, so it arrives as a file part.
+    response = client.post(
+        "/searches",
+        files={
+            "search": ("blob", json.dumps(VALID_SEARCH).encode(), "application/json"),
+            "image": ("a.png", image_bytes(), "image/png"),
+        },
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["criteria"]["priceMax"] == 600
+
+
 # 2. POST /searches without an image is rejected.
 def test_create_search_without_image(client: Any, s3_keys: Any, searches_table: Any) -> None:
     response = create(client)

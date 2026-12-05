@@ -18,6 +18,8 @@ from app.handlers import searches as handlers
 from app.services.image_processing import MAX_FILE_BYTES
 
 searches_router = APIRouter(prefix="/searches")
+# A search's JSON is a few KB at most.
+MAX_SEARCH_PART_BYTES = 64 * 1024
 
 
 @searches_router.get("", response_model=list[SearchDto], dependencies=[searches_read])
@@ -32,7 +34,12 @@ def list_searches(
     return [SearchDto.from_core(overview) for overview in found]
 
 
-def _parse_search(search: str) -> CreateSearchRequest:
+def _parse_search(search: str | UploadFile) -> CreateSearchRequest:
+    """The `search` part may be a text field or a JSON file part (a Blob in the browser's FormData)."""
+    if not isinstance(search, str):
+        search = search.file.read(MAX_SEARCH_PART_BYTES + 1)
+        if len(search) > MAX_SEARCH_PART_BYTES:
+            raise ApiError(400, "VALIDATION_ERROR", "search: part is too large")
     try:
         return CreateSearchRequest.model_validate_json(search)
     except ValidationError as error:
@@ -44,7 +51,9 @@ def _parse_search(search: str) -> CreateSearchRequest:
 
 @searches_router.post("", response_model=SearchDto, status_code=201, dependencies=[searches_write])
 def create_search(
-    search: Annotated[str, Form(description="JSON: `title` and `criteria` (CreateSearchRequest)")],
+    search: Annotated[
+        str | UploadFile, Form(description="JSON: `title` and `criteria` (CreateSearchRequest); text or a JSON part")
+    ],
     image: Annotated[UploadFile, File(description="Reference image: JPEG, PNG or WebP, up to 5 MB")],
     searches: Searches,
     images: Images,
