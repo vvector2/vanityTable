@@ -36,10 +36,10 @@ refresh `dev-cognito.env` from `terraform output` (dev) and the secret from SSM.
 3. From the repo root:
 
 ```powershell
-.\e2e.cmd
+.\scripts\win\e2e.cmd
 ```
 
-Options: `.\e2e.cmd --headed` to watch, `--headed --slowmo 500` to watch slowly, `-KeepRunning`
+Options: `.\scripts\win\e2e.cmd --headed` to watch, `--headed --slowmo 500` to watch slowly, `-KeepRunning`
 to leave the containers up after the run.
 
 On failure the script prints the container logs, and `test-results/` holds a screenshot and a

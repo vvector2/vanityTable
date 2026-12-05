@@ -13,8 +13,8 @@ Repository layout:
 - `listingApi/` Listings API (FastAPI), see `docs/listingApiSwagger.json`
 - `ui/` React app
 - `infra/` Terraform root module with child modules (`infra/README.md`)
-- `scripts/` build and deploy scripts: `local/` for your machine (`local/deploy.sh --env dev|prod` is the full deploy, `launch.ps1`, `quick-sync.ps1`, `e2e.ps1`), `ci/` for GitHub Actions (deploy, `e2e.sh`), `lib/` shared deploy steps
-- `tests/e2e/` end-to-end browser test (pytest + Playwright) against the app in Docker Compose with a fake OLX; run with `e2e.cmd` or in PR CI, no AWS credentials needed (`tests/e2e/README.md`)
+- `scripts/` build and deploy scripts: `local/` for your machine (`local/deploy.sh --env dev|prod` is the full deploy, `launch.ps1`, `quick-sync.ps1`, `e2e.ps1`), `win/` Windows `.cmd` shortcuts for the local scripts (`.claude/rules/scripts.md`), `ci/` for GitHub Actions (deploy, `e2e.sh`), `lib/` shared deploy steps
+- `tests/e2e/` end-to-end browser test (pytest + Playwright) against the app in Docker Compose with a fake OLX; run with `scripts\win\e2e.cmd` or in PR CI, no AWS credentials needed (`tests/e2e/README.md`)
 - `.github/workflows/` CI on pull requests, deploys to `dev` and `prod` (`infra/README.md`)
 - `docs/` architecture, domain, schema and API spec; `docs/feature/` accepted feature specs (MVP included)
 

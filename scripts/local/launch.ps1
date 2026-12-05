@@ -3,7 +3,7 @@
   Runs the whole app locally: LocalStack (DynamoDB), the listings API, the sync job and the UI.
 
 .DESCRIPTION
-  Usage: launch [-UiPort 5174]   (launch.cmd in the repo root calls this script)
+  Usage: launch [-UiPort 5174]   (scripts\win\launch.cmd calls this script)
   - Starts docker-compose.local-dependencies.yml through WSL (Docker is not installed on Windows).
   - Installs Python and npm dependencies when they are missing.
   - Runs the API on http://localhost:8000 and the UI on http://localhost:5173 (or -UiPort).

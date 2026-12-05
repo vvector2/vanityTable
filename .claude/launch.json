@@ -10,7 +10,7 @@
     {
       "name": "launch",
       "runtimeExecutable": "cmd",
-      "runtimeArgs": ["/c", "launch.cmd"],
+      "runtimeArgs": ["/c", "scripts\\win\\launch.cmd"],
       "port": 5173
     }
   ]

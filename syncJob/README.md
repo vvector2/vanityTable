@@ -27,7 +27,7 @@ pipenv run python -m local.run_local --max-pages 1    # through the Lambda handl
 pipenv run python bots/olx_browser_bot.py --headed   # the bot alone, with a visible browser
 ```
 
-From the repository root, with the app running (`launch.cmd`), `quickSync` fetches the first OLX page and uploads it to the local API (`quickSync -Pages 3` for more). The local table starts empty, so this is how it gets data.
+From the repository root, with the app running (`scripts\win\launch.cmd`), `scripts\win\quickSync` fetches the first OLX page and uploads it to the local API (`scripts\win\quickSync -Pages 3` for more). The local table starts empty, so this is how it gets data.
 
 ## Run locally (same container as Lambda)
 

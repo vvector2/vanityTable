@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Usage: e2e [pytest arguments]   e.g. e2e --headed, e2e --headed --slowmo 500, e2e -KeepRunning
-  (e2e.cmd in the repo root calls this script)
+  (scripts\win\e2e.cmd calls this script)
   - No AWS credentials needed: the public dev Cognito settings are in tests/e2e/dev-cognito.env,
     the secrets in tests/e2e/.env (E2E_USERNAME, E2E_PASSWORD, SYNC_CLIENT_SECRET; see
     .env.example). Environment variables win over the file.

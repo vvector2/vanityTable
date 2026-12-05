@@ -3,7 +3,7 @@
   Empties every DynamoDB table in the local LocalStack.
 
 .DESCRIPTION
-  Usage: cleanLocalDb   (cleanLocalDb.cmd in the repo root calls this script)
+  Usage: cleanLocalDb   (scripts\win\cleanLocalDb.cmd calls this script)
   Needs the app running (launch.cmd): deletes each table, then reruns the init scripts in
   localstack-init, so the tables come back empty with their indexes. The API keeps working.
 #>

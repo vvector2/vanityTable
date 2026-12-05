@@ -4,7 +4,7 @@
 # Needs no AWS credentials. Reads from the environment: E2E_USERNAME, E2E_PASSWORD (a dev Cognito
 # user) and SYNC_CLIENT_SECRET (the dev sync client's secret). Never prompts.
 # Usage: ./scripts/ci/e2e.sh [pytest arguments]
-# On your machine use e2e.cmd (scripts/local/e2e.ps1) instead.
+# On your machine use scripts\win\e2e.cmd (scripts/local/e2e.ps1) instead.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

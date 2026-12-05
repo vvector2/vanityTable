@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Usage: quickSync [-Pages 1] [-Query toaletki] [-ApiUrl http://127.0.0.1:8000] [-JobId <id>] [-SearchId <id>]
-  (quickSync.cmd in the repo root calls this script)
+  (scripts\win\quickSync.cmd calls this script)
   - Needs the app running (launch.cmd in another window): it uploads to the local Listings API.
   - Installs Python dependencies and Playwright Chromium when they are missing.
   - The UI's scan button only creates a scan job locally (no Lambda to invoke); pass the id

@@ -34,7 +34,7 @@ Handlers and repositories work only with `core` classes. Endpoints convert at th
 
 ## Run locally
 
-`launch.cmd` in the repo root does this with the dev Cognito pool. By hand:
+`scripts\win\launch.cmd` does this with the dev Cognito pool. By hand:
 
 ```
 pipenv install
