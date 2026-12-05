@@ -5,13 +5,13 @@
 .DESCRIPTION
   Usage: e2e [pytest arguments]   e.g. e2e --headed, e2e --headed --slowmo 500, e2e -KeepRunning
   (e2e.cmd in the repo root calls this script)
-  - Reads the dev Cognito settings from Terraform and the sync client's secret from SSM
-    (needs AWS credentials for the dev account, like launch.cmd).
+  - No AWS credentials needed: the public dev Cognito settings are in tests/e2e/dev-cognito.env,
+    the secrets in tests/e2e/.env (E2E_USERNAME, E2E_PASSWORD, SYNC_CLIENT_SECRET; see
+    .env.example). Environment variables win over the file.
   - Starts tests/e2e/docker-compose.yml through WSL: LocalStack, a fake OLX, the sync job,
     the Listings API and the UI. Live OLX is never called.
   - Runs pytest in tests/e2e (installs its Python dependencies and Chromium on first use).
   - Stops and removes the containers afterwards, so every run starts with empty tables.
-  Sign-in uses your dev user: E2E_USERNAME and E2E_PASSWORD in tests/e2e/.env (see .env.example).
   Uses the same ports as launch.cmd (4566, 5173, 8000), so stop launch first.
 #>
 param(
@@ -25,9 +25,8 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $e2e = Join-Path $root "tests\e2e"
-$envFile = Join-Path $e2e ".env.generated"
 # Paths relative to the repo root, as WSL starts there (mapped to /mnt/c/...).
-$compose = "docker compose --env-file tests/e2e/.env.generated -f tests/e2e/docker-compose.yml"
+$compose = "docker compose --env-file tests/e2e/dev-cognito.env -f tests/e2e/docker-compose.yml"
 
 function Invoke-Wsl([string]$command) {
     Push-Location $root
@@ -35,24 +34,27 @@ function Invoke-Wsl([string]$command) {
     if ($LASTEXITCODE -ne 0) { throw "WSL command failed: $command" }
 }
 
-if (-not (Test-Path (Join-Path $e2e ".env")) -and -not $env:E2E_USERNAME) {
-    throw "Put E2E_USERNAME and E2E_PASSWORD in tests\e2e\.env first (copy tests\e2e\.env.example)."
+# Secrets: environment variables win over tests/e2e/.env.
+$fileValues = @{}
+$dotEnv = Join-Path $e2e ".env"
+if (Test-Path $dotEnv) {
+    foreach ($line in Get-Content $dotEnv) {
+        $line = $line.Trim()
+        if (-not $line -or $line.StartsWith("#") -or -not $line.Contains("=")) { continue }
+        $key, $value = $line.Split("=", 2)
+        $fileValues[$key.Trim()] = $value.Trim().Trim('"').Trim("'")
+    }
 }
-
-. "$PSScriptRoot\cognito-settings.ps1"
-Write-Host "==> Reading the dev Cognito settings from Terraform" -ForegroundColor Cyan
-$cognito = Get-CognitoSettings -Env dev
-# Compose reads these for variable substitution. The file holds a client secret: it is not
-# committed and is deleted after the run.
-@(
-    "COGNITO_ISSUER=$($cognito.Issuer)"
-    "COGNITO_DOMAIN_URL=$($cognito.DomainUrl)"
-    "COGNITO_TOKEN_URL=$($cognito.TokenUrl)"
-    "LISTINGS_SCOPE_PREFIX=$($cognito.ScopePrefix)"
-    "UI_CLIENT_ID=$($cognito.UiClientId)"
-    "SYNC_CLIENT_ID=$($cognito.SyncClientId)"
-    "SYNC_CLIENT_SECRET=$(Get-SsmSecret $cognito.SyncClientSecretParameter)"
-) | Set-Content -Encoding ascii $envFile
+foreach ($name in "E2E_USERNAME", "E2E_PASSWORD", "SYNC_CLIENT_SECRET") {
+    if (-not [Environment]::GetEnvironmentVariable($name)) {
+        if (-not $fileValues[$name]) {
+            throw "Set $name in tests\e2e\.env first (copy tests\e2e\.env.example)."
+        }
+        [Environment]::SetEnvironmentVariable($name, $fileValues[$name])
+    }
+}
+# Compose runs in WSL and reads SYNC_CLIENT_SECRET for variable substitution; WSLENV passes it on.
+$env:WSLENV = (@($env:WSLENV, "SYNC_CLIENT_SECRET") | Where-Object { $_ }) -join ":"
 
 # WSL shuts its VM down (and Docker with it) after the last wsl process exits.
 $wslKeepAlive = Start-Process wsl -ArgumentList "-e", "sleep", "infinity" -WindowStyle Hidden -PassThru
@@ -90,7 +92,6 @@ try {
     } else {
         Write-Host "==> Stopping the app" -ForegroundColor Cyan
         try { Invoke-Wsl "$compose down -v" } catch { Write-Warning $_ }
-        Remove-Item $envFile -ErrorAction SilentlyContinue
     }
     Stop-Process -Id $wslKeepAlive.Id -ErrorAction SilentlyContinue
 }

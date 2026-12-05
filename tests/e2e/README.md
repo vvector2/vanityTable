@@ -1,6 +1,7 @@
 # End-to-end test
 
-One browser test that runs the real user flow against the whole app on your machine:
+One browser test that runs the real user flow against the whole app, on your machine or in
+GitHub Actions:
 
 1. sign in (dev Cognito hosted page)
 2. type a search and click **Szukaj**
@@ -20,15 +21,19 @@ Each step checks the UI and, where data changes, the DynamoDB tables in LocalSta
 | Sync job     | Docker Compose, built from `syncJob/Dockerfile`, behind `local/local_lambda.py` |
 | Fake OLX     | Docker Compose, `fake_olx/server.py` serving `fake_olx/fixtures/ads.json` (live OLX is never called) |
 | UI           | Docker Compose, Vite dev server (`ui.Dockerfile`) on http://localhost:5173 |
-| Cognito      | the real `dev` pool (sign-in and tokens)                              |
-| Test         | pytest + Playwright (Python) on your machine                          |
+| Cognito      | the real `dev` pool (sign-in and tokens); public settings in `dev-cognito.env` |
+| Test         | pytest + Playwright (Python) on your machine or the CI runner         |
 
-## Run it
+No AWS credentials are needed. The test needs three secrets: a dev pool user (`E2E_USERNAME`,
+`E2E_PASSWORD`) and the dev sync client's secret (`SYNC_CLIENT_SECRET`), which the sync job uses
+for its client-credentials token. If Terraform recreates the pool, its domain or an app client,
+refresh `dev-cognito.env` from `terraform output` (dev) and the secret from SSM.
 
-1. Signed in to the dev AWS account (as for `launch.cmd`).
-2. `launch.cmd` stopped (same ports: 4566, 5173, 8000).
-3. Copy `.env.example` to `.env` and fill in your dev user.
-4. From the repo root:
+## Run it on your machine
+
+1. `launch.cmd` stopped (same ports: 4566, 5173, 8000).
+2. Copy `.env.example` to `.env` and fill in the three values (environment variables win over it).
+3. From the repo root:
 
 ```powershell
 .\e2e.cmd
@@ -39,6 +44,43 @@ to leave the containers up after the run.
 
 On failure the script prints the container logs, and `test-results/` holds a screenshot and a
 Playwright trace (`pipenv run playwright show-trace test-results/<test>/trace.zip`).
+
+## Run it in GitHub Actions
+
+The `e2e` job in `.github/workflows/ci.yml` runs `scripts/ci/e2e.sh` on every pull request to
+`master`, on `ubuntu-24.04` (`ubuntu-slim` has no Docker daemon). On failure the job prints the
+container logs and uploads `test-results/` as the `e2e-test-results` artifact.
+
+It signs in with a dedicated CI user in the dev pool (a test user only; the product still has
+one user). One-time setup, from `cmd` signed in to the dev account:
+
+1. Find the pool ID:
+
+   ```
+   aws cognito-idp list-user-pools --max-results 20 --region eu-central-1 --query "UserPools[?Name=='toaletka'].Id" --output text
+   ```
+
+2. Create the user without an invitation email and give it a permanent password (12+ characters
+   with upper case, lower case and a digit):
+
+   ```
+   aws cognito-idp admin-create-user --region eu-central-1 --user-pool-id <POOL_ID> --username e2e-ci@example.com --user-attributes Name=email,Value=e2e-ci@example.com Name=email_verified,Value=true --message-action SUPPRESS
+   aws cognito-idp admin-set-user-password --region eu-central-1 --user-pool-id <POOL_ID> --username e2e-ci@example.com --password <PASSWORD> --permanent
+   ```
+
+3. Read the sync client secret:
+
+   ```
+   aws ssm get-parameter --region eu-central-1 --name /toaletka/sync/cognito-client-secret --with-decryption --query Parameter.Value --output text
+   ```
+
+4. Add the repository secrets (each command prompts for the value):
+
+   ```
+   gh secret set E2E_USERNAME
+   gh secret set E2E_PASSWORD
+   gh secret set SYNC_CLIENT_SECRET
+   ```
 
 ## Changing the fixture
 
