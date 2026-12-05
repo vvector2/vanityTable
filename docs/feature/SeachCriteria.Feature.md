@@ -1,6 +1,6 @@
 # Feature: Search Criteria (Saved Searches)
 
-Date: 2026-10-31 | Status: agreed. `mpv.md` is an archive of the MVP and is not changed. The architecture side is in `architecture.md` sections 4 to 7; this file is the working spec for the feature.
+Date: 2026-12-05 | Status: accepted with differences, see section 12. `mpv.md` is an archive of the MVP and is not changed. The current model is in `domain.md`, `schema.md` and `listingApiSwagger.json`.
 
 ## 1. Goal
 
@@ -78,14 +78,14 @@ Errors use the existing `400 VALIDATION_ERROR` body.
 
 ## 7. Data model
 
-Details are in `architecture.md` section 4. In short:
+Details are in `schema.md`. In short:
 
 - New table `Searches`: `id`, `userId`, `title`, `criteria`, `status`, `createdAt`, `updatedAt`; GSIs `userId-createdAt-index` and `status-createdAt-index`.
 - `Listings`: new `searchId`; `id` = UUIDv5 of `searchId:sourceId`; new `searchStatus` = `<searchId>#<status>`; GSI `searchStatus-firstSeenAt-index` replaces `status-firstSeenAt-index`.
 
 ## 8. API
 
-`llstingApi.md` is updated to match. `PUT /searches/{id}` is not needed now; it returns with edit and pause.
+`listingApiSwagger.json` has the full API. `PUT /searches/{id}` is not needed now; it returns with edit and pause.
 
 | Method | Path             | Description                                                    | Scope             |
 | ------ | ---------------- | -------------------------------------------------------------- | ----------------- |
@@ -129,3 +129,30 @@ Until the sync scaling feature, the sync Lambda scans the active searches one af
 5. A listing with an excluded word, or outside the price range, is not stored as `new`.
 6. Home shows correct counts per search.
 7. Invalid criteria are rejected with `400 VALIDATION_ERROR`.
+
+## 12. Acceptance note (2026-12-05)
+
+Accepted as built. Some parts were not done because the plan changed along the way; they move to later features.
+
+### Done
+
+- `Searches` table with its GSIs, the `searches` resource server and its `searches/read` and `searches/write` scopes.
+- `GET`, `POST`, `GET {id}` and `DELETE /searches`, with criteria validation (`400 VALIDATION_ERROR`). Delete removes the listings first.
+- Listings scoped per search: `searchId`, `id` as a UUIDv5 of `searchId:sourceId`, `searchStatus` and its GSI. The same ad in two searches gets independent statuses.
+- The sync job scans one search by id (manual scan) or every active search (schedule).
+- Home lists the searches as cards with counts; inside a search, the tabs are scoped to it, with a link back to Home.
+- An e2e test covers create, scan, accept, reject and the counts on Home.
+
+### Not done (plan changed)
+
+- Criteria matching in the sync job: fuzzy match on all keywords, `match_score`, `excludeKeywords`, the local price check, and price and location in the OLX query. Only the first keyword is sent to OLX, and every scraped listing is stored.
+- The seeded toaletka search. Listings older than searches are not migrated and no longer appear in any view.
+- The create form and the "Nowe wyszukiwanie" button. Instead, Home has a "Czego szukasz?" prompt that saves fixed criteria: toaletka, excluding toaleta, 500 to 3000 zł (`ui/src/page/HomePage.tsx`). It stands in for the AI chat feature.
+- The read-only criteria view and Usuń in the UI. The API supports both.
+- Unit tests. Acceptance criteria 1, 3, 4, 5 and 7 are not verified.
+
+### Known differences
+
+- Prices and `radiusKm` are integers, not numbers.
+- `GET` and `DELETE /searches/{id}` do not check that the search belongs to the caller.
+- The `COGNITO_SCOPE` default in `syncJob/src/handler.py` and `scripts/local/launch.ps1` lacks `searches/read`, so a local scan started from the UI may fail with `403`.

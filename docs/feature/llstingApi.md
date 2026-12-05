@@ -1,5 +1,7 @@
 # ListingsApi – design summary
 
+Archived 2026-12-05. Current sources: endpoints and DTOs in `listingApiSwagger.json`, tables in `schema.md`, scan jobs in `domain.md`, auth, scopes and Lightsail in `awsArchitecture.md`.
+
 Backend for the Toaletka OLX finder frontend (React). Python + FastAPI, DynamoDB, running on Amazon Lightsail container service (always on, no cold starts).
 
 ## Endpoints
@@ -52,7 +54,7 @@ No token or an invalid one: `401 UNAUTHORIZED`. Valid token without the scope: `
 
 **CreateListingRequest**: `searchId` (required, must exist), `sourceId` (required: website name plus the listing's ID on that website, e.g. `olx:123`), `title`, `price` (int, nullable), `currency` (default `PLN`), `location` (nullable), `url`, `images[]`, `description` (nullable). The API sets the internal `id`, `status=new`, `searchStatus`, `firstSeenAt` and `updatedAt`. The `id` is a UUIDv5 of `searchId:sourceId`, so the same pair always maps to the same item and a repeated POST returns `409` without changing anything. The same ad in another search is a separate listing with its own status.
 
-**CriteriaDto** (`SeachCriteria.Feature.md`, section 4): `keywords[]` (1 to 10, each 2 to 50 chars), `excludeKeywords[]` (up to 10, each 2 to 50 chars, default `[]`), `priceMin`, `priceMax` (int PLN, nullable, 0 or more, `priceMin <= priceMax`), `location` (nullable: `{ city (1 to 80 chars), radiusKm (int, nullable, 0 or more) }`), `description` (nullable, up to 500 chars). Words are trimmed.
+**CriteriaDto** (`feature/SeachCriteria.Feature.md`, section 4): `keywords[]` (1 to 10, each 2 to 50 chars), `excludeKeywords[]` (up to 10, each 2 to 50 chars, default `[]`), `priceMin`, `priceMax` (int PLN, nullable, 0 or more, `priceMin <= priceMax`), `location` (nullable: `{ city (1 to 80 chars), radiusKm (int, nullable, 0 or more) }`), `description` (nullable, up to 500 chars). Words are trimmed.
 
 **SearchDto**: `id`, `title`, `criteria` (`CriteriaDto`), `status` (`active`), `counts` (`ListingCountsDto`), `createdAt`, `updatedAt`.
 

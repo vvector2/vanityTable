@@ -1,4 +1,4 @@
-"""DynamoDB access for scan jobs: one item per sync run. See docs/llstingApi.md, section Scan jobs.
+"""DynamoDB access for scan jobs: one item per sync run. See docs/domain.md, section Scan job.
 
 The UI creates a job (`created`) with POST /scan-job; the API invokes the sync Lambda
 asynchronously with the job id. The Lambda reports `running` and then `succeeded` or

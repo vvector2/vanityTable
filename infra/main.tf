@@ -1,5 +1,5 @@
 # One root module, one state per environment (environments/); each part of the app is a child module.
-# See docs/architecture.md, section 8.
+# See docs/awsArchitecture.md, section Terraform.
 
 locals {
   # Named here, not read from module.sync_job: sync_job already depends on listing_api,

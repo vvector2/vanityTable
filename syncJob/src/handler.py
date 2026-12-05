@@ -1,7 +1,7 @@
 """Sync Lambda: fetches OLX listings, applies criteria, stores results.
 
 Triggered by EventBridge every 30 minutes, or invoked by the Listings API when the UI asks
-for a scan (POST /scan-job). See docs/architecture.md, section 5.
+for a scan (POST /scan-job). See docs/awsArchitecture.md, section Sync job.
 
 Scans saved searches. With `search_id` (set by POST /scan-job) it loads that one search with
 GET /searches/{id}. Without it (the schedule) it reads the active searches and scans them one
@@ -156,7 +156,7 @@ def run_error(result: dict[str, Any], upload_summary: dict[str, Any] | None) -> 
 
 def olx_query(search: dict[str, Any]) -> str:
     """OLX query of a search. OLX takes one search term, so only the first keyword is used for now;
-    covering the other keywords is an open decision (see docs/architecture.md, section 5)."""
+    covering the other keywords is an open decision (see docs/awsArchitecture.md, section Sync job)."""
     return search["criteria"]["keywords"][0]
 
 

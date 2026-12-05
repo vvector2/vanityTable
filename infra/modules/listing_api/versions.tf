@@ -1,4 +1,4 @@
-# Listings API (listingApi/): FastAPI container on Lightsail, see docs/llstingApi.md.
+# Listings API (listingApi/): FastAPI container on Lightsail, see docs/awsArchitecture.md.
 
 terraform {
   required_providers {

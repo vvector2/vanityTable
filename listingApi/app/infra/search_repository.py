@@ -1,4 +1,4 @@
-"""DynamoDB access for the Searches table. See docs/llstingApi.md, section DynamoDB.
+"""DynamoDB access for the Searches table. See docs/schema.md.
 
 A search holds the criteria the sync job scans OLX with; its listings live in the Listings
 table under its `searchId`. Counts per status come from the listings repository.

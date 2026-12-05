@@ -1,4 +1,4 @@
-"""Listings API for the Toaletka UI: app startup. See docs/llstingApi.md.
+"""Listings API for the Toaletka UI: app startup. API: docs/listingApiSwagger.json.
 
 Run locally: uvicorn app.main:app --port 8000
 """

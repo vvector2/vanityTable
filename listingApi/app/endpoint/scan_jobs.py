@@ -1,4 +1,4 @@
-"""/scan-job endpoints. See docs/llstingApi.md, section Scan jobs.
+"""/scan-job endpoints. See docs/domain.md, section Scan job.
 
 Endpoints convert between DTOs and app.core classes; the handlers do the work.
 """

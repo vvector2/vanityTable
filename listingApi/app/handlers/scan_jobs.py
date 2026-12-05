@@ -1,4 +1,4 @@
-"""Scan job use cases behind the /scan-job endpoints. See docs/llstingApi.md, section Scan jobs.
+"""Scan job use cases behind the /scan-job endpoints. See docs/domain.md, section Scan job.
 
 They take and return app.core classes."""
 

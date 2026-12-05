@@ -1,5 +1,5 @@
 #!/bin/bash
-# Creates the Searches table from docs/llstingApi.md (empty).
+# Creates the Searches table from docs/schema.md (empty).
 # Runs inside the LocalStack container once it is ready.
 set -euo pipefail
 

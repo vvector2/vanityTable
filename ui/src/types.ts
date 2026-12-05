@@ -1,7 +1,7 @@
 // Decision status shown in the UI. "filtered" listings never reach the UI.
 export type ListingStatus = "new" | "accepted" | "rejected";
 
-// Normalized listing from docs/architecture.md plus the stored status and dates.
+// Listing from docs/domain.md plus the stored status and dates.
 export interface Listing {
   olx_id: string;
   title: string;
@@ -14,7 +14,7 @@ export interface Listing {
   first_seen_at: string;
 }
 
-// Saved search (docs/SeachCriteria.Feature.md, section 4).
+// Saved search (docs/feature/SeachCriteria.Feature.md, section 4).
 export interface SearchCriteria {
   keywords: string[];
   excludeKeywords: string[];

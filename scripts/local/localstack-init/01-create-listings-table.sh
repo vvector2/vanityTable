@@ -1,5 +1,5 @@
 #!/bin/bash
-# Creates the Listings table from docs/llstingApi.md (empty).
+# Creates the Listings table from docs/schema.md (empty).
 # Runs inside the LocalStack container once it is ready.
 set -euo pipefail
 

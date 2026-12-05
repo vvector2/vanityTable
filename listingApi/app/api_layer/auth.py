@@ -1,4 +1,4 @@
-"""Cognito access token checks. See docs/llstingApi.md, section Auth.
+"""Cognito access token checks. See docs/awsArchitecture.md, section Access.
 
 Every endpoint except /health needs `Authorization: Bearer <access token>` issued by the
 Cognito user pool, carrying the endpoint's scope: `<prefix>/read`, `/decide`, `/create`, `/admin`

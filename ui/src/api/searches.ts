@@ -1,7 +1,7 @@
 import type { Search, SearchCriteria } from "../types";
 import { apiClient } from "./client";
 
-// Wire format of GET /searches (docs/SeachCriteria.Feature.md, section 8, SearchDto).
+// Wire format of GET /searches (docs/feature/SeachCriteria.Feature.md, section 8, SearchDto).
 // Counts use the API's "saved"; the UI keeps "accepted".
 interface SearchDto {
   id: string;

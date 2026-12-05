@@ -7,7 +7,7 @@ import Header from "../components/Header";
 import SearchCard from "../components/SearchCard";
 
 // Free-text box from the Home mockup. The AI chat that turns the text into criteria is a
-// later feature (docs/SeachCriteria.Feature.md, section 2). Until then "Szukaj" saves a search
+// later feature (docs/feature/SeachCriteria.Feature.md, section 2). Until then "Szukaj" saves a search
 // with fixed criteria; the typed text becomes its title and description.
 const FIXED_CRITERIA = {
   keywords: ["toaletka"],

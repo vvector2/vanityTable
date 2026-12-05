@@ -6,7 +6,7 @@ On AWS it runs inside the sync Lambda container image (see handler.py, Dockerfil
 It drives headless Chromium through every results page of
 https://www.olx.pl/oferty/q-<query>/ and reads the listing data the OLX app
 embeds in `window.__PRERENDERED_STATE__`. Each ad is normalized to the adapter
-contract in docs/architecture.md (section 3) plus a few non-personal extras.
+contract in docs/domain.md (section Source listing) plus a few non-personal extras.
 
 Fetching rules (.claude/rules/olx-adapter.md):
 - one page at a time, with a randomized pause of about 15 s between pages, so a

@@ -40,7 +40,7 @@ resource "aws_cognito_user_pool_domain" "main" {
   user_pool_id = aws_cognito_user_pool.main.id
 }
 
-# The Listings API as an OAuth resource server. Scopes map to docs/llstingApi.md, section Auth:
+# The Listings API as an OAuth resource server. Scopes map to docs/awsArchitecture.md, section Access:
 # read and decide for the UI, create for the sync job, admin for deleting listings.
 resource "aws_cognito_resource_server" "listings" {
   user_pool_id = aws_cognito_user_pool.main.id
@@ -68,7 +68,7 @@ resource "aws_cognito_resource_server" "listings" {
   }
 }
 
-# Second resource server for /searches (docs/llstingApi.md, section Auth): read for the UI and
+# Second resource server for /searches (docs/awsArchitecture.md, section Access): read for the UI and
 # the sync job, write for the UI.
 resource "aws_cognito_resource_server" "searches" {
   user_pool_id = aws_cognito_user_pool.main.id

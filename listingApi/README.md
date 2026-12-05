@@ -1,6 +1,6 @@
 # Listings API
 
-FastAPI backend for the Toaletka UI. Design: `docs/llstingApi.md`.
+FastAPI backend for the Toaletka UI. Design: `docs/listingApiSwagger.json` and `docs/awsArchitecture.md`.
 
 | Method | Path                    | Purpose                              |
 | ------ | ----------------------- | ------------------------------------ |
@@ -15,7 +15,7 @@ FastAPI backend for the Toaletka UI. Design: `docs/llstingApi.md`.
 | DELETE | `/searches/{id}`        | Delete a search and its listings     |
 | GET    | `/health`               | Health check, no token               |
 
-Every other endpoint needs `Authorization: Bearer <Cognito access token>` with the endpoint's scope (`listings/read`, `/decide`, `/create`, `/admin`, `searches/read`, `/write`); see `docs/llstingApi.md`, section Auth. No token or an invalid one gives `401`, a missing scope `403`.
+Every other endpoint needs `Authorization: Bearer <Cognito access token>` with the endpoint's scope (`listings/read`, `/decide`, `/create`, `/admin`, `searches/read`, `/write`); see `docs/awsArchitecture.md`, section Access. No token or an invalid one gives `401`, a missing scope `403`.
 
 ## Code layout
 

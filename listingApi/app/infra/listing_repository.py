@@ -1,4 +1,4 @@
-"""DynamoDB access for the Listings table. See docs/llstingApi.md, section DynamoDB."""
+"""DynamoDB access for the Listings table. See docs/schema.md."""
 
 from datetime import UTC, datetime
 from decimal import Decimal

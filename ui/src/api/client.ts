@@ -1,7 +1,7 @@
 import axios, { isAxiosError } from "axios";
 import { accessToken, userManager } from "../auth";
 
-// Shared Axios instance for the listings API (docs/llstingApi.md).
+// Shared Axios instance for the listings API (docs/listingApiSwagger.json).
 // VITE_API_URL comes from .env files; see .env.development.
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:8000",

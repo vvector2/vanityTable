@@ -1,4 +1,4 @@
-"""Listing request and response bodies. See docs/llstingApi.md, section DTOs.
+"""Listing request and response bodies. See docs/listingApiSwagger.json.
 
 DTOs are only the wire format; handlers work with app.core classes. Requests convert with
 `to_core()`, responses are built with `from_core()`.

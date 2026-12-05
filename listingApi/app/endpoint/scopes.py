@@ -1,4 +1,4 @@
-"""Scope checks per caller (docs/llstingApi.md, section Auth), shared by the routers.
+"""Scope checks per caller (docs/awsArchitecture.md, section Access), shared by the routers.
 
 The UI reads and decides, the sync job creates listings and reports scans, the admin client
 deletes. Searches: the UI reads and writes, the sync job reads the active ones.

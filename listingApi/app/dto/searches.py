@@ -1,5 +1,5 @@
-"""Search request and response bodies. See docs/llstingApi.md, section DTOs, and
-docs/SeachCriteria.Feature.md. Validation lives here; app.core holds the plain classes."""
+"""Search request and response bodies. See docs/listingApiSwagger.json, and
+docs/feature/SeachCriteria.Feature.md. Validation lives here; app.core holds the plain classes."""
 
 from typing import Annotated
 
@@ -25,7 +25,7 @@ class LocationDto(CamelModel):
 
 
 class CriteriaDto(CamelModel):
-    """Filter of a search. See docs/SeachCriteria.Feature.md, section 4. Prices are in PLN."""
+    """Filter of a search. See docs/feature/SeachCriteria.Feature.md, section 4. Prices are in PLN."""
 
     keywords: list[Keyword] = Field(min_length=1, max_length=10)
     exclude_keywords: list[Keyword] = Field(default_factory=list, max_length=10)

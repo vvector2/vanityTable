@@ -1,4 +1,4 @@
-"""/listings endpoints. See docs/llstingApi.md, section Endpoints.
+"""/listings endpoints. See docs/listingApiSwagger.json.
 
 Endpoints convert between DTOs and app.core classes; the handlers do the work.
 """

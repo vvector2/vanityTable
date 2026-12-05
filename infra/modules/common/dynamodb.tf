@@ -1,4 +1,4 @@
-# Listings table from docs/llstingApi.md, section DynamoDB.
+# Listings table from docs/schema.md.
 resource "aws_dynamodb_table" "listings" {
   name         = "${var.name}-listings"
   billing_mode = "PAY_PER_REQUEST"
@@ -62,7 +62,7 @@ resource "aws_dynamodb_table" "listings" {
   }
 }
 
-# Saved searches and their criteria, see docs/llstingApi.md, section DynamoDB.
+# Saved searches and their criteria, see docs/schema.md.
 # Users type the criteria in by hand, so guard the table like the listings.
 resource "aws_dynamodb_table" "searches" {
   name         = "${var.name}-searches"
@@ -128,7 +128,7 @@ resource "aws_dynamodb_table" "searches" {
   }
 }
 
-# One item per sync run (manual or scheduled), see docs/llstingApi.md, section Scan jobs.
+# One item per sync run (manual or scheduled), see docs/domain.md, section Scan job.
 # Short-lived status data, so no deletion protection or point-in-time recovery.
 resource "aws_dynamodb_table" "scan_jobs" {
   name         = "${var.name}-scan-jobs"

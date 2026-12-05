@@ -1,6 +1,6 @@
 """HTTP client for the Listings API (listingApi/), used by the sync job to add listings.
 
-`POST /listings` (docs/llstingApi.md):
+`POST /listings` (docs/listingApiSwagger.json):
 - header `Authorization: Bearer <Cognito access token>` with scope `listings/create`
   (see cognito_token.py), JSON body in camelCase (see `to_request_body`)
 - `sourceId` is the idempotency key: the source website name plus the listing's ID on

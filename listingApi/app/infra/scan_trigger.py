@@ -1,4 +1,4 @@
-"""Starts the sync Lambda for a manual scan. See docs/llstingApi.md, section Scan jobs."""
+"""Starts the sync Lambda for a manual scan. See docs/domain.md, section Scan job."""
 
 import json
 import logging

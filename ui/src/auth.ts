@@ -1,6 +1,6 @@
 import { User, UserManager } from "oidc-client-ts";
 
-// Cognito sign-in: authorization code flow with PKCE (docs/architecture.md, Access protection).
+// Cognito sign-in: authorization code flow with PKCE (docs/awsArchitecture.md, section Access).
 // VITE_COGNITO_* come from Terraform outputs; see .env.development.
 const appUrl = `${window.location.origin}/`;
 

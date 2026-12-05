@@ -1,4 +1,4 @@
-"""Settings read from environment variables. See docs/llstingApi.md, section Lightsail."""
+"""Settings read from environment variables. See docs/awsArchitecture.md, section Listings API on Lightsail."""
 
 import os
 from dataclasses import dataclass

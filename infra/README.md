@@ -1,6 +1,6 @@
 # Infrastructure
 
-One Terraform root module, deployed as two environments, `dev` and `prod`. Design: `docs/architecture.md`, section 8.
+One Terraform root module, deployed as two environments, `dev` and `prod`. Design: `docs/awsArchitecture.md`, section Terraform.
 
 | Module                | What it holds                                                                                 |
 | --------------------- | --------------------------------------------------------------------------------------------- |

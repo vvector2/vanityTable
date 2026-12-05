@@ -1,4 +1,4 @@
-"""Scan job request and response bodies. See docs/llstingApi.md, section Scan jobs."""
+"""Scan job request and response bodies. See docs/domain.md, section Scan job."""
 
 from pydantic import Field, field_validator
 

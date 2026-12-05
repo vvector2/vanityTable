@@ -1,4 +1,4 @@
-"""Scan job domain model: one per sync run, manual or scheduled. See docs/llstingApi.md, section Scan jobs.
+"""Scan job domain model: one per sync run, manual or scheduled. See docs/domain.md, section Scan job.
 
 A job still `created` or `running` after JOB_TIMEOUT is reported as `failed`: the Lambda timeout is
 15 minutes, so such a run was killed before it could report.

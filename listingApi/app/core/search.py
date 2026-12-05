@@ -1,4 +1,4 @@
-"""Search domain model. See docs/SeachCriteria.Feature.md. Plain classes, no framework code."""
+"""Search domain model. See docs/feature/SeachCriteria.Feature.md. Plain classes, no framework code."""
 
 from dataclasses import dataclass, field
 from enum import StrEnum
