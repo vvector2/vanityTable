@@ -6,3 +6,4 @@
 - Low running cost matters: prefer pay-per-request and serverless options, and avoid always-on resources (e.g. NAT Gateway) unless the user agrees.
 - Never store seller personal data. Store photo links, not copies.
 - Code, comments, commit messages and docs are written in English. User-facing UI text is in Polish.
+- Branches: the only long-lived branch is `master`; there is no `develop` branch. When the user says "develop", they mean `master`.
