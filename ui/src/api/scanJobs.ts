@@ -6,6 +6,8 @@ export type ScanJobStatus = "created" | "running" | "succeeded" | "failed";
 
 export interface ScanJob {
   id: string;
+  // Search the run scans; null for jobs older than this field.
+  searchId: string | null;
   status: ScanJobStatus;
   createdAt: string;
   finishedAt: string | null;
@@ -28,8 +30,8 @@ export function isActive(job: ScanJob): boolean {
 
 // 201 starts a new job; 200 returns the job that is already active (started by someone else
 // or by the schedule), so OLX sees one run at a time.
-export async function startScanJob(): Promise<{ job: ScanJob; alreadyRunning: boolean }> {
-  const response = await apiClient.post<ScanJob>("/scan-job");
+export async function startScanJob(searchId: string): Promise<{ job: ScanJob; alreadyRunning: boolean }> {
+  const response = await apiClient.post<ScanJob>("/scan-job", { searchId });
   return { job: response.data, alreadyRunning: response.status === 200 };
 }
 

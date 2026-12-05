@@ -6,17 +6,22 @@ from app.api_layer.errors import ApiError
 from app.core.scan_job import LatestScan, ScanJob, ScanJobStatus
 from app.infra.scan_job_repository import ScanJobNotFound, ScanJobRepository
 from app.infra.scan_trigger import ScanTrigger, ScanTriggerFailed
+from app.infra.search_repository import SearchRepository
 
 
-def start(scan_jobs: ScanJobRepository, trigger: ScanTrigger) -> tuple[ScanJob, bool]:
-    """Starts a scan and returns it with True. While one is active it is returned instead, with
-    False, so OLX sees one run at a time."""
+def start(
+    scan_jobs: ScanJobRepository, searches: SearchRepository, trigger: ScanTrigger, search_id: str
+) -> tuple[ScanJob, bool]:
+    """Starts a scan of one search and returns it with True. While any scan is active it is
+    returned instead, with False, so OLX sees one run at a time."""
+    if not searches.exists(search_id):
+        raise ApiError(404, "NOT_FOUND", f"Search {search_id} not found")
     active = scan_jobs.find_active()
     if active:
         return active, False
-    job = scan_jobs.create()
+    job = scan_jobs.create(search_id)
     try:
-        trigger.request_scan(job.id)
+        trigger.request_scan(job.id, search_id)
     except ScanTriggerFailed as error:
         scan_jobs.report(job.id, ScanJobStatus.FAILED, f"Could not start the scan: {error}")
         raise ApiError(502, "SCAN_NOT_STARTED", "Could not start the scan") from error
@@ -38,6 +43,9 @@ def get(scan_jobs: ScanJobRepository, job_id: str) -> ScanJob:
         raise ApiError(404, "NOT_FOUND", f"Scan job {job_id} not found") from None
 
 
-def report(scan_jobs: ScanJobRepository, job_id: str, status: ScanJobStatus, error: str | None) -> ScanJob:
-    """Status from the sync job. Unknown ids are created: scheduled runs report under their own id."""
-    return scan_jobs.report(job_id, status, error)
+def report(
+    scan_jobs: ScanJobRepository, job_id: str, status: ScanJobStatus, error: str | None, search_id: str | None
+) -> ScanJob:
+    """Status from the sync job. Unknown ids are created: scheduled runs report under their own id
+    and name the search they scan."""
+    return scan_jobs.report(job_id, status, error, search_id)

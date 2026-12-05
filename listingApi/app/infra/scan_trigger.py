@@ -14,7 +14,8 @@ class ScanTriggerFailed(Exception):
 
 
 class ScanTrigger:
-    """Invokes the sync Lambda asynchronously with the job id in the payload (`{"job_id": ...}`).
+    """Invokes the sync Lambda asynchronously with the job and search ids in the payload
+    (`{"job_id": ..., "search_id": ...}`).
 
     Without a function name (local runs) nothing is invoked; the job waits until it times out
     or a local sync reports it (quickSync -JobId).
@@ -24,12 +25,14 @@ class ScanTrigger:
         self._lambda = lambda_client
         self._function_name = function_name
 
-    def request_scan(self, job_id: str) -> None:
+    def request_scan(self, job_id: str, search_id: str) -> None:
         if not self._function_name:
             logger.warning(
-                "SCAN_FUNCTION_NAME not set, scan job %s was not sent to the sync job; run it with: quickSync -JobId %s",
+                "SCAN_FUNCTION_NAME not set, scan job %s was not sent to the sync job; "
+                "run it with: quickSync -JobId %s -SearchId %s",
                 job_id,
                 job_id,
+                search_id,
             )
             return
         try:
@@ -37,7 +40,7 @@ class ScanTrigger:
             self._lambda.invoke(
                 FunctionName=self._function_name,
                 InvocationType="Event",
-                Payload=json.dumps({"job_id": job_id}).encode("utf-8"),
+                Payload=json.dumps({"job_id": job_id, "search_id": search_id}).encode("utf-8"),
             )
         except ClientError as error:
             raise ScanTriggerFailed(str(error)) from error

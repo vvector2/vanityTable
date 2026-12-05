@@ -64,11 +64,14 @@ interface ScanContextValue {
 
 const ScanContext = createContext<ScanContextValue | null>(null);
 
+// searchId: the search a started scan covers.
 // onNewResults: called when a newer successful scan finishes, so the page can reload its data.
 export function ScanProvider({
+  searchId,
   onNewResults,
   children,
 }: {
+  searchId: string;
   onNewResults: () => void;
   children: ReactNode;
 }) {
@@ -212,7 +215,7 @@ export function ScanProvider({
     setAlreadyRunning(false);
     setJob(null);
     try {
-      const started = await startScanJob();
+      const started = await startScanJob(searchId);
       setAlreadyRunning(started.alreadyRunning);
       follow(started.job);
     } catch (error) {
@@ -220,7 +223,7 @@ export function ScanProvider({
     } finally {
       setStarting(false);
     }
-  }, [starting, activeId, follow]);
+  }, [starting, activeId, follow, searchId]);
 
   const dismiss = useCallback(() => {
     setFailure(null);

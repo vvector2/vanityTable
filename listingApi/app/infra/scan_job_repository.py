@@ -39,6 +39,7 @@ def to_scan_job(item: dict[str, Any], now: datetime) -> ScanJob:
         created_at=item["createdAt"],
         finished_at=item.get("finishedAt"),
         error=item.get("error"),
+        search_id=item.get("searchId"),
     ).as_of(now)
 
 
@@ -57,10 +58,11 @@ class ScanJobRepository:
         for page in pages:
             yield from page["Items"]
 
-    def create(self, now: datetime | None = None) -> ScanJob:
+    def create(self, search_id: str, now: datetime | None = None) -> ScanJob:
         now = now or datetime.now(UTC)
         item = {
             "id": str(uuid.uuid4()),
+            "searchId": search_id,
             "kind": KIND,
             "status": ScanJobStatus.CREATED.value,
             "createdAt": _iso(now),
@@ -76,9 +78,15 @@ class ScanJobRepository:
         return to_scan_job(item, now or datetime.now(UTC))
 
     def report(
-        self, job_id: str, status: ScanJobStatus, error: str | None = None, now: datetime | None = None
+        self,
+        job_id: str,
+        status: ScanJobStatus,
+        error: str | None = None,
+        search_id: str | None = None,
+        now: datetime | None = None,
     ) -> ScanJob:
-        """Records a status from the sync job. Creates the job when it is unknown (scheduled runs)."""
+        """Records a status from the sync job. Creates the job when it is unknown (scheduled runs,
+        which pass the search they scan). A search already stored on the job is kept."""
         now = now or datetime.now(UTC)
         values: dict[str, Any] = {
             ":status": status.value,
@@ -92,6 +100,9 @@ class ScanJobRepository:
             "createdAt = if_not_exists(createdAt, :now)",
             "expiresAt = if_not_exists(expiresAt, :expires)",
         ]
+        if search_id:
+            sets.append("searchId = if_not_exists(searchId, :searchId)")
+            values[":searchId"] = search_id
         removes = []
         if status is ScanJobStatus.RUNNING:
             removes.append("finishedAt")

@@ -15,6 +15,10 @@ Backend for the Toaletka OLX finder frontend (React). Python + FastAPI, DynamoDB
 | POST   | `/searches`             | Create a search                      | Body: `CreateSearchRequest`                                                                               | `201 SearchDto`    |
 | GET    | `/searches/{id}`        | One search (criteria view)           | –                                                                                                         | `SearchDto`        |
 | DELETE | `/searches/{id}`        | Delete the search and its listings   | –                                                                                                         | `204`              |
+| POST   | `/scan-job`             | Start a scan of one search (UI)      | Body: `StartScanJobRequest`                                                                               | `201 ScanJobDto`, or `200` with the active job |
+| GET    | `/scan-job/latest`      | Last successful scan and active job  | –                                                                                                         | `LatestScanDto`    |
+| GET    | `/scan-job/{id}`        | One scan job                         | –                                                                                                         | `ScanJobDto`       |
+| PUT    | `/scan-job/{id}`        | Report a run's status (sync job)     | Body: `ReportScanJobRequest`                                                                              | `ScanJobDto`       |
 | GET    | `/health`               | Lightsail health check (operational) | –                                                                                                         | `200`              |
 
 Not in MVP: `GET /listings/{id}`, price filter, failure alerting. Not yet: `PUT /searches/{id}` (edit, pause).
@@ -57,6 +61,24 @@ No token or an invalid one: `401 UNAUTHORIZED`. Valid token without the scope: `
 **UpdateListingStatusRequest**: `{ "status": "new" | "saved" | "rejected" }`.
 
 **ListingCountsDto**: `{ "new": int, "saved": int, "rejected": int }`.
+
+**ErrorDto**: `error`, `message`.
+
+**LocationDto** (in `CriteriaDto`): `city` (1 to 80 chars), `radiusKm` (int, nullable, 0 or more).
+
+## Scan jobs
+
+A scan job is one sync run of one search. `POST /scan-job` checks that the search exists (`404` if not), creates the job (`created`) and invokes the sync Lambda asynchronously with `{"job_id", "search_id"}`. The sync job loads the search with `GET /searches/{id}`, builds the OLX query from its keywords and uploads listings with the `searchId`. Only one scan is active at a time, across all searches, so OLX sees one request stream: while one is `created` or `running`, `POST /scan-job` returns it with `200` and starts nothing. If the Lambda cannot be invoked the job is set to `failed` and the call returns `502 SCAN_NOT_STARTED`.
+
+The schedule (EventBridge) has no search id: the sync job reads `GET /searches?status=active` and scans each search in turn. Each run reports under its own job id with `searchId` in the `PUT` body, which creates the job.
+
+**StartScanJobRequest**: `searchId` (required, 1 to 100 chars).
+
+**ScanJobDto**: `id`, `searchId` (nullable: jobs older than this field), `status` (`created`/`running`/`succeeded`/`failed`), `createdAt`, `finishedAt` (nullable), `error` (nullable). A job still `created` or `running` after 15 minutes is reported as `failed`. Jobs expire after 3 days.
+
+**LatestScanDto**: `lastSuccessAt` (nullable, finish time of the newest successful scan), `activeJob` (`ScanJobDto`, nullable).
+
+**ReportScanJobRequest**: `status` (`running`/`succeeded`/`failed`; `created` is set only by the API), `error` (nullable, up to 1000 chars), `searchId` (nullable; kept if the job already has one).
 
 ## DynamoDB
 

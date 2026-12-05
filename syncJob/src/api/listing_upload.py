@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 
 class ListingCreator(Protocol):
-    def create_listing(self, source: str, listing: dict[str, Any]) -> CreateOutcome: ...
+    def create_listing(self, source: str, search_id: str, listing: dict[str, Any]) -> CreateOutcome: ...
 
 
 @dataclass
@@ -41,6 +41,7 @@ class UploadSummary:
 def upload_listings(
     client: ListingCreator,
     source: str,
+    search_id: str,
     listings: Iterable[dict[str, Any]],
     time_left: Callable[[], float] | None = None,
     min_seconds_left: float = 30.0,
@@ -58,7 +59,7 @@ def upload_listings(
         listing_id = str(listing.get("olx_id") or f"<no id, position {index}>")
         key = source_id(source, listing_id)
         try:
-            outcome = client.create_listing(source, listing)
+            outcome = client.create_listing(source, search_id, listing)
         except CircuitBreakerError:
             summary.stopped_reason = "Listings API circuit open"
             summary.skipped = remaining

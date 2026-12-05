@@ -31,11 +31,11 @@ function TabContent() {
   return tab === "new" ? <ReviewView /> : <ListingGrid status={tab} />;
 }
 
-function SearchLayout() {
+function SearchLayout({ searchId }: { searchId: string }) {
   const { reload } = useListings();
 
   return (
-    <ScanProvider onNewResults={reload}>
+    <ScanProvider searchId={searchId} onNewResults={reload}>
       <div className="app">
         <Header />
         <ScanBanner />
@@ -57,7 +57,7 @@ function SearchLayout() {
 export default function SearchPage({ searchId }: { searchId: string }) {
   return (
     <ListingsProvider searchId={searchId}>
-      <SearchLayout />
+      <SearchLayout searchId={searchId} />
     </ListingsProvider>
   );
 }

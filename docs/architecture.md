@@ -1,6 +1,6 @@
 # Toaletka: Architecture
 
-Date: 2026-10-31 | Status: draft, based on `mpv.md`; Saved Searches (`SeachCriteria.Feature.md`) added in sections 4 to 7 and 10; hosting, access, Terraform layout, environments (one AWS account each) and CI/CD decided; CI role created by hand per account; local and CI scripts split (`scripts/local`, `scripts/ci`); all API calls use Cognito tokens (API keys removed); failed OLX pages are retried after 30 to 60 s (403, 5xx, timeouts; not 429 or captcha) and results pages are about 15 s apart, after OLX blocked faster paging. Sections marked _(proposal)_ are not yet agreed.
+Date: 2026-10-31 | Status: draft, based on `mpv.md`; Saved Searches (`SeachCriteria.Feature.md`) added in sections 4 to 7 and 10; hosting, access, Terraform layout, environments (one AWS account each) and CI/CD decided; CI role created by hand per account; local and CI scripts split (`scripts/local`, `scripts/ci`); all API calls use Cognito tokens (API keys removed); manual scans take a `searchId` and the sync job loads that search by id; failed OLX pages are retried after 30 to 60 s (403, 5xx, timeouts; not 429 or captcha) and results pages are about 15 s apart, after OLX blocked faster paging. Sections marked _(proposal)_ are not yet agreed.
 
 ## 1. Decisions so far
 
@@ -95,7 +95,7 @@ Changes to the `Listings` table:
 4. If the fetch completed fully, mark known listings missing from the results as `expired` (details depend on the spike).
 5. Write `last_success_at` last, only if everything above succeeded.
 
-With Saved Searches: steps 2 to 5 run once per active search (read from the API), the OLX query is built from the criteria, and the "known" check uses the search and `sourceId` pair. `last_success_at` stays global and is written after all searches succeed. Until the sync scaling feature (queue, one request stream, cap on active searches), searches run one after another in one run, so keep active searches at 3 or fewer.
+With Saved Searches: steps 2 to 5 run once per search. A manual scan (`POST /scan-job` with a `searchId`) loads that one search by id (`GET /searches/{id}`); the scheduled run reads the active searches (`GET /searches?status=active`) and scans each. The OLX query is built from the criteria (for now the first keyword only; covering all keywords is open), and the "known" check uses the search and `sourceId` pair. `last_success_at` stays global and is written after all searches succeed. Until the sync scaling feature (queue, one request stream, cap on active searches), searches run one after another in one run, so keep active searches at 3 or fewer.
 
 Failure rules:
 

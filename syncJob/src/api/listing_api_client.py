@@ -65,7 +65,7 @@ def source_id(source: str, website_id: str) -> str:
     return f"{source}:{website_id}"
 
 
-def to_request_body(source: str, listing: dict[str, Any]) -> dict[str, Any]:
+def to_request_body(source: str, listing: dict[str, Any], search_id: str) -> dict[str, Any]:
     """Maps a normalized listing (adapter contract) to the API request body.
 
     Only listing data is sent; seller data is never part of a normalized listing.
@@ -73,6 +73,7 @@ def to_request_body(source: str, listing: dict[str, Any]) -> dict[str, Any]:
     price = listing.get("price")
     city, region = listing.get("city"), listing.get("region")
     return {
+        "searchId": search_id,
         "sourceId": source_id(source, listing["olx_id"]),
         "title": listing.get("title") or "",
         "description": listing.get("description"),
@@ -115,13 +116,13 @@ class ListingApiClient:
             throw_new_error_on_trip=False,
         )
 
-    def create_listing(self, source: str, listing: dict[str, Any]) -> CreateOutcome:
-        """Adds one listing.
+    def create_listing(self, source: str, search_id: str, listing: dict[str, Any]) -> CreateOutcome:
+        """Adds one listing to a search.
 
         Raises ListingApiError when it could not be added, or pybreaker.CircuitBreakerError
         when the circuit is open and no request was made.
         """
-        body = to_request_body(source, listing)
+        body = to_request_body(source, listing, search_id)
         return self._breaker.call(self._retrying, self._post, body)
 
     def _post(self, body: dict[str, Any]) -> CreateOutcome:
@@ -157,12 +158,49 @@ class ListingApiClient:
         raise ListingApiError(f"{key}: unexpected HTTP {status}", status=status)
 
 
-    def report_scan_job(self, job_id: str, status: str, error: str | None = None) -> None:
+    def get_search(self, search_id: str) -> dict[str, Any]:
+        """The search with its criteria (`GET /searches/{id}`, scope `searches/read`).
+
+        Raises ListingApiError; `status` is 404 when the search does not exist (any more).
+        """
+        return self._retrying(self._get_json, f"/searches/{urllib.parse.quote(search_id, safe='')}")
+
+    def list_active_searches(self) -> list[dict[str, Any]]:
+        """Every user's active searches (`GET /searches?status=active`), for scheduled runs."""
+        return self._retrying(self._get_json, "/searches?status=active")
+
+    def _get_json(self, path: str) -> Any:
+        request = urllib.request.Request(
+            self._base_url + path,
+            method="GET",
+            headers={
+                "Accept": "application/json",
+                "User-Agent": USER_AGENT,
+                "Authorization": f"Bearer {self._token()}",
+            },
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=self._timeout) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            raise ListingApiError(
+                f"GET {path}: HTTP {error.code}: {read_error_body(error)}",
+                status=error.code,
+                transient=error.code in TRANSIENT_STATUSES,
+            ) from error
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            reason = getattr(error, "reason", error)
+            raise ListingApiError(f"GET {path}: request failed: {reason}", transient=True) from error
+
+    def report_scan_job(
+        self, job_id: str, status: str, error: str | None = None, search_id: str | None = None
+    ) -> None:
         """Records a run's status. Retried like a create, but outside the listings circuit breaker.
 
+        `search_id` names the scanned search; the API keeps the one a job already has.
         Raises ListingApiError when the report could not be sent.
         """
-        body = {"status": status, "error": error[:1000] if error else None}
+        body = {"status": status, "error": error[:1000] if error else None, "searchId": search_id}
         self._retrying(self._put_scan_job, job_id, body)
 
     def _put_scan_job(self, job_id: str, body: dict[str, Any]) -> None:

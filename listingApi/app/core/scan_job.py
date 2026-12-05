@@ -30,6 +30,8 @@ class ScanJob:
     created_at: str
     finished_at: str | None = None
     error: str | None = None
+    # The search the run scans; None for runs that report without one and for jobs older than this field.
+    search_id: str | None = None
 
     def as_of(self, now: datetime) -> "ScanJob":
         """The job as seen at `now`: still active after JOB_TIMEOUT means it failed."""
