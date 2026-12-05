@@ -39,6 +39,14 @@ export function errorMessage(error: unknown): string {
       return "Nie znaleziono ogłoszenia. Mogło zostać usunięte.";
     case 400:
       return "Serwer odrzucił żądanie (błędne dane).";
+    case 413:
+      return "Plik jest za duży (maks. 5 MB).";
+    case 429:
+      return "Przekroczono limit. Spróbuj ponownie jutro.";
+    case 502:
+      return "Asystent AI nie odpowiedział. Spróbuj ponownie.";
+    case 503:
+      return "Wyszukiwanie AI jest teraz niedostępne.";
     default:
       return `Błąd serwera (${error.response.status}). Spróbuj ponownie.`;
   }

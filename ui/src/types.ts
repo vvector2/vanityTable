@@ -29,6 +29,7 @@ export interface Search {
   title: string;
   criteria: SearchCriteria;
   status: "active";
+  imageUrl: string | null;
   counts: Record<ListingStatus, number>;
   createdAt: string;
 }
