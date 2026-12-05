@@ -1,29 +1,12 @@
+import { criteriaChips } from "../format";
 import { searchHref } from "../router";
-import type { Search, SearchCriteria } from "../types";
+import type { Search } from "../types";
 
 const COUNT_LABELS = [
   ["new", "Nowe"],
   ["accepted", "Zaakceptowane"],
   ["rejected", "Odrzucone"],
 ] as const;
-
-const amount = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 0 });
-
-// "do 600 zł", "od 100 zł", "100–400 zł".
-function priceChip({ priceMin, priceMax }: SearchCriteria): string | null {
-  if (priceMin != null && priceMax != null) {
-    return `${amount.format(priceMin)}–${amount.format(priceMax)} zł`;
-  }
-  if (priceMax != null) return `do ${amount.format(priceMax)} zł`;
-  if (priceMin != null) return `od ${amount.format(priceMin)} zł`;
-  return null;
-}
-
-// "Warszawa +30 km", or the city alone without a radius.
-function locationChip({ location }: SearchCriteria): string | null {
-  if (!location) return null;
-  return location.radiusKm ? `${location.city} +${location.radiusKm} km` : location.city;
-}
 
 function ArrowIcon() {
   return (
@@ -45,12 +28,13 @@ function ArrowIcon() {
 
 export default function SearchCard({ search }: { search: Search }) {
   const { criteria, counts } = search;
-  const chips = [...criteria.keywords, priceChip(criteria), locationChip(criteria)].filter(
-    (chip): chip is string => Boolean(chip),
-  );
+  const chips = criteriaChips(criteria);
 
   return (
     <article className="search-card card-surface">
+      {search.imageUrl && (
+        <img className="search-card-image" src={search.imageUrl} alt="" loading="lazy" />
+      )}
       <div className="search-card-top">
         <h3>{search.title}</h3>
         <span className="badge badge-active">
