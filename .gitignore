@@ -1,0 +1,7 @@
+# End-to-end test (tests/e2e): credentials, generated Cognito settings, results.
+tests/e2e/.env
+tests/e2e/.env.generated
+tests/e2e/.venv/
+tests/e2e/test-results/
+__pycache__/
+.pytest_cache/

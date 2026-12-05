@@ -40,7 +40,8 @@ from playwright.sync_api import Page, Response, Route, sync_playwright
 
 logger = logging.getLogger("olx_browser_bot")
 
-BASE_URL = "https://www.olx.pl/oferty/q-{query}/"
+# OLX_BASE_URL points the bot at a fake OLX serving fixture pages (tests/e2e); never set on AWS.
+BASE_URL = os.environ.get("OLX_BASE_URL") or "https://www.olx.pl/oferty/q-{query}/"
 USER_AGENT = "ToaletkaBot/0.1 (private, non-commercial listing watcher; Playwright Chromium)"
 # The bot reads data, not pixels: skipping these keeps the load on OLX and its CDN low.
 BLOCKED_RESOURCES = {"image", "media", "font"}

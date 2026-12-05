@@ -1,0 +1,41 @@
+{
+  "_comment": "Ads served by the fake OLX, in the shape of OLX's __PRERENDERED_STATE__ (only the fields normalize_ad reads). Photos and urls are filled in by server.py. The test does not depend on their order.",
+  "ads": [
+    {
+      "id": 900000001,
+      "title": "E2E Toaletka retro z lustrem",
+      "description": "Drewniana toaletka z lat 60., <br />lustro w dobrym stanie.",
+      "price": {"displayValue": "850 zł", "regularPrice": {"value": 850, "currencyCode": "PLN", "negotiable": true}},
+      "location": {"cityName": "Warszawa", "regionName": "Mazowieckie"},
+      "isActive": true,
+      "status": "active",
+      "category": {"id": 1},
+      "params": [],
+      "createdTime": "2026-12-01T10:00:00+01:00"
+    },
+    {
+      "id": 900000002,
+      "title": "E2E Toaletka PRL z szufladami",
+      "description": "Toaletka z trzema szufladami, do odnowienia.",
+      "price": {"displayValue": "1 200 zł", "regularPrice": {"value": 1200, "currencyCode": "PLN", "negotiable": false}},
+      "location": {"cityName": "Kraków", "regionName": "Małopolskie"},
+      "isActive": true,
+      "status": "active",
+      "category": {"id": 1},
+      "params": [],
+      "createdTime": "2026-12-02T10:00:00+01:00"
+    },
+    {
+      "id": 900000003,
+      "title": "E2E Toaletka vintage biała",
+      "description": "Biała toaletka vintage z owalnym lustrem.",
+      "price": {"displayValue": "2 400 zł", "regularPrice": {"value": 2400, "currencyCode": "PLN", "negotiable": true}},
+      "location": {"cityName": "Gdańsk", "regionName": "Pomorskie"},
+      "isActive": true,
+      "status": "active",
+      "category": {"id": 1},
+      "params": [],
+      "createdTime": "2026-12-03T10:00:00+01:00"
+    }
+  ]
+}

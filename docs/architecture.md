@@ -148,7 +148,7 @@ Access: Cognito access tokens (`Authorization: Bearer`), validated by the API. S
 - Remote state in an S3 bucket per account, created by hand before the environment's first apply, with S3 native locking (`terraform-state-s3-vt-dev`, `terraform-state-s3-vt-prod`).
 - CI access is outside Terraform: in each account the GitHub OIDC provider and the role `github-actions-<env>` are created by hand.
 - Terraform does not build code. Scripts in `scripts/` do, split by where they run:
-  - `local/` (your machine, interactive): `deploy.sh --env <env>` builds and pushes both images, plans, asks and applies, then uploads the UI. `build-*-image.ps1` and `deploy-ui.ps1` do single steps; `launch.ps1` and `quick-sync.ps1` run the app locally.
+  - `local/` (your machine, interactive): `deploy.sh --env <env>` builds and pushes both images, plans, asks and applies, then uploads the UI. `build-*-image.ps1` and `deploy-ui.ps1` do single steps; `launch.ps1` and `quick-sync.ps1` run the app locally. `e2e.ps1` runs the end-to-end test (`tests/e2e/`): the app in Docker Compose with a fake OLX serving fixture pages, Cognito from `dev`, a pytest + Playwright browser test against it.
   - `ci/` (GitHub Actions, never prompt): `plan.sh` and `apply.sh`, one per deploy job; `nuke-env.sh` removes an environment, from the manual destroy workflow (with `--yes`) or from your machine.
   - `lib/deploy-common.sh`: the deploy steps both use, so a local and a CI deploy do the same.
 - CI/CD (`.github/workflows/`, setup in `infra/README.md`):
