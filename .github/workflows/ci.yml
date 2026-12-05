@@ -1,15 +1,20 @@
-# Checks for pull requests to master. Deploys nothing and gets no AWS credentials.
+# Checks for pull requests to master and for every push to master, where deploy-dev.yml calls
+# this workflow and deploys dev only when it passes. Deploys nothing and gets no AWS credentials.
 name: CI
 
 on:
   pull_request:
     branches: [master]
+  # Called by deploy-dev.yml (with secrets: inherit, for the e2e job).
+  workflow_call:
 
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run. Runs on master are never cancelled or
+# queued behind each other, since each one gates its own deploy.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:

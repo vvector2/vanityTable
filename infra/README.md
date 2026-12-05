@@ -55,8 +55,8 @@ aws cognito-idp admin-create-user --user-pool-id <pool-id> --username <email>
 
 | Workflow            | Trigger                     | Does                                                         |
 | ------------------- | --------------------------- | ------------------------------------------------------------ |
-| `ci.yml`            | Pull request to `master`    | ruff, UI build (with typecheck), `terraform fmt` and `validate`. No AWS access |
-| `deploy-dev.yml`    | Push to `master`            | Calls `deploy.yml` for `dev`, unless the repository variable `DEV_AUTO_DEPLOY` is `false` |
+| `ci.yml`            | Pull request to `master`; called by `deploy-dev.yml` | ruff, UI build (with typecheck), `terraform fmt` and `validate`, end-to-end test (`tests/e2e/README.md`). No AWS access |
+| `deploy-dev.yml`    | Push to `master`            | Runs `ci.yml`; only if it passes, calls `deploy.yml` for `dev`, unless the repository variable `DEV_AUTO_DEPLOY` is `false` |
 | `deploy-manual.yml` | "Run workflow" from `master` | Calls `deploy.yml` for `dev` or `prod`, with an optional ref  |
 | `deploy.yml`        | Reusable                    | Plan job → approval → apply job, both as `github-actions-<env>` |
 | `destroy.yml`       | "Run workflow" from `master` | Approval → destroys `dev` or `prod` (see Removing the environment) |
@@ -75,7 +75,7 @@ Each account has its own OIDC provider and one role, `github-actions-<env>`, bot
 
    GitHub puts the owner and repository IDs into `sub` (`owner@<id>/repo@<id>`), so a pattern like `repo:vvector2/vanityTable:*` never matches. CloudTrail's failed `AssumeRoleWithWebIdentity` events show the exact `sub` GitHub sent.
 
-   Its permissions must cover the whole stack (for example `AdministratorAccess`) plus the state bucket. No GitHub secrets are needed; the only variable is the optional `DEV_AUTO_DEPLOY`.
+   Its permissions must cover the whole stack (for example `AdministratorAccess`) plus the state bucket. The deploy needs no GitHub secrets; the only variable is the optional `DEV_AUTO_DEPLOY`. CI's end-to-end test needs the secrets `E2E_USERNAME`, `E2E_PASSWORD` and `SYNC_CLIENT_SECRET` (`tests/e2e/README.md`).
 2. Environments (Settings → Environments) `dev` and `prod`: add yourself as a required reviewer, and set deployment branches to `master` only.
 3. Branch protection on `master`: require the `CI` checks (`python`, `ui`, `terraform`).
 
@@ -89,7 +89,7 @@ Destroys everything in the state, including the Listings table (all decisions), 
 
 From GitHub: Actions → **Destroy environment** → Run workflow (from `master`), pick the environment and type its name again. The job waits for approval on the GitHub environment, then runs `scripts/ci/nuke-env.sh --env <env> --yes` as `github-actions-<env>`. It shares the deploy queue, so it never runs alongside a deploy.
 
-Every push to `master` deploys `dev` again. To keep `dev` removed, set the repository variable `DEV_AUTO_DEPLOY` to `false` (Settings → Secrets and variables → Actions → Variables); delete it or set it to `true` to resume. `deploy-manual.yml` still deploys `dev` on demand.
+Every push to `master` deploys `dev` again (after CI passes). To keep `dev` removed, set the repository variable `DEV_AUTO_DEPLOY` to `false` (Settings → Secrets and variables → Actions → Variables); delete it or set it to `true` to resume. `deploy-manual.yml` still deploys `dev` on demand.
 
 ## Notes
 

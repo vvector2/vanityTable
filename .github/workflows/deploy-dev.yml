@@ -1,5 +1,7 @@
-# Every push to master deploys dev (after approval on the dev environment).
-# Set the repository variable DEV_AUTO_DEPLOY to false to stop this, e.g. after destroying dev.
+# Every push to master runs CI (lint, builds, Terraform checks, end-to-end test) and, only if it
+# passes, deploys dev (after approval on the dev environment).
+# Set the repository variable DEV_AUTO_DEPLOY to false to stop the deploy, e.g. after destroying
+# dev; CI still runs.
 name: Deploy dev
 
 on:
@@ -11,7 +13,15 @@ permissions:
   contents: read
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+    # The e2e job needs E2E_USERNAME, E2E_PASSWORD and SYNC_CLIENT_SECRET.
+    secrets: inherit
+
   deploy:
+    needs: ci
     if: vars.DEV_AUTO_DEPLOY != 'false'
     # Queues behind a running deploy instead of cancelling it mid-apply.
     concurrency:

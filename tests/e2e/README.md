@@ -48,7 +48,8 @@ Playwright trace (`pipenv run playwright show-trace test-results/<test>/trace.zi
 ## Run it in GitHub Actions
 
 The `e2e` job in `.github/workflows/ci.yml` runs `scripts/ci/e2e.sh` on every pull request to
-`master`, on `ubuntu-24.04` (`ubuntu-slim` has no Docker daemon). On failure the job prints the
+`master` and on every push to `master`, where a failure stops the `dev` deploy (`deploy-dev.yml`
+calls `ci.yml`). It runs on `ubuntu-24.04` (`ubuntu-slim` has no Docker daemon). On failure the job prints the
 container logs and uploads `test-results/` as the `e2e-test-results` artifact.
 
 It signs in with a dedicated CI user in the dev pool (a test user only; the product still has
