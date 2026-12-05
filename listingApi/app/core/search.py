@@ -26,7 +26,7 @@ class Criteria:
     price_min: int | None = None
     price_max: int | None = None
     location: Location | None = None
-    # Displayed only; not used for matching until the AI feature.
+    # Displayed only; not used for matching.
     description: str | None = None
 
 
@@ -48,6 +48,8 @@ class Search:
     status: SearchStatus
     created_at: str
     updated_at: str
+    # S3 key of the reference image (AiSearch.Feature.md, section 5); None on older searches.
+    image_key: str | None = None
 
 
 @dataclass(frozen=True)
@@ -56,3 +58,10 @@ class SearchOverview:
 
     search: Search
     counts: ListingCounts
+    # Short-lived presigned URL of the reference image; None when the search has none.
+    image_url: str | None = None
+
+
+def image_key_for(user_id: str, search_id: str) -> str:
+    """S3 key of a search's reference image."""
+    return f"searches/{user_id}/{search_id}.jpg"

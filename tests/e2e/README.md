@@ -4,19 +4,23 @@ One browser test that runs the real user flow against the whole app, on your mac
 GitHub Actions:
 
 1. sign in (dev Cognito hosted page)
-2. type a search and click **Szukaj**
+2. describe a search to AI search (`POST /chat/search`), answer its price question, and create
+   the search with an image (multipart `POST /searches`); for now through the API with the
+   signed-in UI's token, as the UI has no AI search screens yet
 3. open it and click **Skanuj teraz**
 4. accept one listing, reject another
 5. go back to **Moje wyszukiwania**
 6. reload, open the same search again and check the decisions are still there
 
-Each step checks the UI and, where data changes, the DynamoDB tables in LocalStack.
+Each step checks the UI and, where data changes, the DynamoDB tables and the S3 bucket in LocalStack.
+AI search uses the API's fake model (`AI_PROVIDER=fake`): hard-coded answers, the keyword
+`toaletka` and the last amount in the messages as `priceMax`. Anthropic is never called.
 
 ## How it runs
 
 | Piece        | Where                                                                 |
 | ------------ | --------------------------------------------------------------------- |
-| LocalStack   | Docker Compose (`docker-compose.yml`), tables from `scripts/local/localstack-init` |
+| LocalStack   | Docker Compose (`docker-compose.yml`), DynamoDB tables and the image bucket from `scripts/local/localstack-init` |
 | Listings API | Docker Compose, built from `listingApi/Dockerfile`                    |
 | Sync job     | Docker Compose, built from `syncJob/Dockerfile`, behind `local/local_lambda.py` |
 | Fake OLX     | Docker Compose, `fake_olx/server.py` serving `fake_olx/fixtures/ads.json` (live OLX is never called) |

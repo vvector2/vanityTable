@@ -16,6 +16,10 @@ User --> Route 53 (optional) --> CloudFront --- /      --> S3 (React build)
 EventBridge (rate 30 min) ------------------------------------> Sync Lambda --> OLX (source adapter)
                                                                  |
                                          SSM (client secret) <---+---> Cognito (client credentials)
+
+Listings API --> S3 (search images, private; UI gets presigned URLs)
+             --> DynamoDB Usage (AI tokens per user and day)
+             --> SSM (Anthropic API key) --> Anthropic API (Claude Haiku 5.5, AI search)
 ```
 
 ## Components
@@ -28,10 +32,12 @@ EventBridge (rate 30 min) ------------------------------------> Sync Lambda --> 
 | Cognito user pool         | Sign-in for the one UI user (hand-made, no sign-up) and tokens for the machine clients. Two resource servers: `listings` and `searches` |
 | Lightsail container service | Runs the Listings API (FastAPI, container `api`, port 8000). Always on, `nano`, scale 1     |
 | IAM user `<name>-listings-api` | Lightsail has no task role, so the API signs AWS calls with this user's keys             |
-| DynamoDB                  | Tables `Listings`, `Searches`, `ScanJobs` (`schema.md`)                                      |
+| DynamoDB                  | Tables `Listings`, `Searches`, `ScanJobs`, `Usage` (`schema.md`)                             |
+| S3 search images          | Private bucket `<name>-search-images-*` for the searches' reference images, written only by the API. The UI shows them through presigned URLs valid for 15 minutes |
+| Anthropic API             | AI search (`POST /chat/search`): Claude Haiku 5.5 turns the user's text into criteria. Prepaid credits, auto-reload off. Only the user's text is sent (`feature/AiSearch.Feature.md`) |
 | Sync Lambda               | Container image with Chromium, 2048 MB, 15-minute timeout, no retries. Fetches OLX and uploads listings through the API |
 | EventBridge rule          | `rate(30 minutes)` into the sync Lambda. Enabled in `prod`, disabled in `dev`               |
-| SSM Parameter Store       | Cognito client secrets of the sync job and the admin client (SecureString). Later: fuzzy threshold and exceptions list |
+| SSM Parameter Store       | Cognito client secrets of the sync job and the admin client (SecureString); the Anthropic API key `/<name>/ai/anthropic-api-key` (SecureString, created by hand, never in Terraform). Later: fuzzy threshold and exceptions list |
 | ECR                       | One repository each for the API image and the sync image                                     |
 | CloudWatch Logs           | Sync Lambda logs (JSON); retention set in Terraform                                          |
 
@@ -44,6 +50,13 @@ The sync Lambda never touches DynamoDB: all data goes through the Listings API, 
 1. The UI signs in with Cognito (authorization code flow with PKCE, no client secret).
 2. The UI calls `/api/...` on CloudFront with the access token; CloudFront forwards to Lightsail.
 3. The API checks the token (signature against the pool JWKS, expiry, issuer, `token_use=access`, scope) and reads or writes DynamoDB.
+
+### AI search (creating a search)
+
+1. The UI sends all the user's messages so far to `POST /chat/search` (no state is kept in the API).
+2. The API reserves an estimate of the call's tokens in `Usage` with a conditional update (daily limit, `429` when over it, the model is not called), reads the Anthropic key from SSM on first use, and asks the model for criteria with a JSON schema.
+3. The API corrects the reservation to the real token count and answers `Complete` (keywords and `priceMax` set; decided by the code) or `Incomplete` with one question. `503 AI_UNAVAILABLE` when the credits are used up or the key is missing, `502 MODEL_ERROR` when the call fails.
+4. On `Complete` the UI sends `POST /searches` as multipart: the `search` JSON and the `image`. The API validates the image (format from content, 5 MB, 6000 px), resizes it to 1600 px JPEG without EXIF, stores it in S3 under `searches/<userId>/<searchId>.jpg`, then the search; if storing the search fails, the image is deleted.
 
 ### Manual scan
 
@@ -71,7 +84,7 @@ EventBridge invokes the Lambda without a search. It reads `GET /searches?status=
 | `POST /listings`, `PUT /scan-job/{id}`                                     | `listings/create` |
 | `DELETE /listings/{id}`                                                    | `listings/admin`  |
 | `GET /searches`, `/searches/{id}`                                          | `searches/read`   |
-| `POST /searches`, `DELETE /searches/{id}`                                  | `searches/write`  |
+| `POST /searches`, `DELETE /searches/{id}`, `POST /chat/search`             | `searches/write`  |
 | `GET /health`                                                              | none              |
 
 No token or an invalid one: `401 UNAUTHORIZED`. Valid token without the scope: `403 FORBIDDEN`.
@@ -80,7 +93,7 @@ No token or an invalid one: `401 UNAUTHORIZED`. Valid token without the scope: `
 
 | Principal                | Allowed                                                                                   |
 | ------------------------ | ----------------------------------------------------------------------------------------- |
-| API IAM user             | `Query`, `GetItem`, `UpdateItem`, `PutItem`, `DeleteItem`, `BatchWriteItem` on the three tables and their GSIs; `lambda:InvokeFunction` on the sync Lambda |
+| API IAM user             | `Query`, `GetItem`, `UpdateItem`, `PutItem`, `DeleteItem`, `BatchWriteItem` on the three tables and their GSIs; `GetItem`, `UpdateItem` on `Usage`; `s3:PutObject`, `GetObject`, `DeleteObject` on `searches/*` of the image bucket; `ssm:GetParameter` on the Anthropic key; `lambda:InvokeFunction` on the sync Lambda |
 | Sync Lambda role         | Write its CloudWatch logs; `ssm:GetParameter` on its client secret                        |
 | EventBridge              | Invoke the sync Lambda (resource policy)                                                  |
 | Lightsail                | Pull the API image from ECR                                                               |
@@ -94,7 +107,7 @@ No token or an invalid one: `401 UNAUTHORIZED`. Valid token without the scope: `
 | Health check | `GET /health`, `200`, every 10 s, timeout 5 s, healthy 2, unhealthy 3            |
 | Scaling      | Manual only; no auto-scaling, no scale to zero                                   |
 
-Environment variables: `TABLE_NAME`, `SEARCHES_TABLE_NAME`, `SCAN_JOBS_TABLE_NAME`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `SCAN_FUNCTION_NAME`, `ALLOWED_ORIGINS` (empty), `COGNITO_ISSUER`, `COGNITO_SCOPE_PREFIX`, `COGNITO_SEARCHES_SCOPE_PREFIX`.
+Environment variables: `TABLE_NAME`, `SEARCHES_TABLE_NAME`, `SCAN_JOBS_TABLE_NAME`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `SCAN_FUNCTION_NAME`, `ALLOWED_ORIGINS` (empty), `COGNITO_ISSUER`, `COGNITO_SCOPE_PREFIX`, `COGNITO_SEARCHES_SCOPE_PREFIX`, `USAGE_TABLE_NAME`, `IMAGES_BUCKET`, `AI_PROVIDER` (`anthropic`; `fake` in local runs and the e2e test), `AI_MODEL_ID` (Terraform `ai_model_id`, default `claude-haiku-5-5`), `ANTHROPIC_API_KEY_PARAMETER`.
 
 ## Sync job
 
@@ -125,7 +138,7 @@ One root module (`infra/`), see `infra/README.md`.
 
 | Module        | Resources                                                                                          |
 | ------------- | -------------------------------------------------------------------------------------------------- |
-| `common`      | DynamoDB tables, Cognito user pool, domain, `listings` and `searches` resource servers, admin M2M client and its SSM secret |
+| `common`      | DynamoDB tables (`Usage` included), search images bucket, Cognito user pool, domain, `listings` and `searches` resource servers, admin M2M client and its SSM secret |
 | `frontend`    | S3 bucket, CloudFront (OAC, `/api/*` behavior, prefix-stripping function), optional ACM + Route 53, Cognito UI client |
 | `listing_api` | ECR repository, Lightsail container service and deployment, IAM user and its keys                  |
 | `sync_job`    | ECR repository, Lambda, log group, EventBridge rule, Cognito M2M client, SSM secret                |
@@ -161,4 +174,5 @@ Scripts: `scripts/local/` for your machine (`deploy.sh --env <env>`, `launch.ps1
 - **AWS IP ranges.** Lambda requests come from data-center IPs, which OLX may block more often. Fallbacks: a small fetcher at home pushing to AWS, or a NAT Gateway with a fixed IP (costly, and it does not hide the data-center origin).
 - **Silent failure.** No alerting; a broken sync shows only as a stale "last sync" time in the UI.
 - **More searches, more OLX requests.** Each active search adds pages to the one request stream, raising the block risk and the run time.
+- **Model cost.** AI search is paid from prepaid Anthropic credits with auto-reload off, so it cannot cost more than was bought; the daily token limit per user (50,000) keeps one user from using them up. When they run out, AI search answers `503` and the rest of the app works.
 - **IAM user keys.** The API's access key lives in the Terraform state, so the state bucket must stay private.

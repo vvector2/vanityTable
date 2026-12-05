@@ -7,9 +7,15 @@ name = "pypi"
 fastapi = "*"
 uvicorn = {extras = ["standard"], version = "*"}
 boto3 = "*"
+anthropic = "*"
+pillow = "*"
+python-multipart = "*"
 pyjwt = {extras = ["crypto"], version = "*"}
 
 [dev-packages]
+pytest = "*"
+moto = {extras = ["dynamodb", "s3"], version = "*"}
+httpx = "*"
 
 [requires]
 python_version = "3.12"

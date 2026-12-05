@@ -4,9 +4,9 @@ They take and return app.core classes."""
 
 from app.api_layer.errors import ApiError
 from app.core.scan_job import LatestScan, ScanJob, ScanJobStatus
-from app.infra.scan_job_repository import ScanJobNotFound, ScanJobRepository
-from app.infra.scan_trigger import ScanTrigger, ScanTriggerFailed
-from app.infra.search_repository import SearchRepository
+from app.infra.aws.scan_trigger import ScanTrigger, ScanTriggerFailed
+from app.infra.db.scan_job_repository import ScanJobNotFound, ScanJobRepository
+from app.infra.db.search_repository import SearchRepository
 
 
 def start(

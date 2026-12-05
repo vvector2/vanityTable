@@ -51,11 +51,19 @@ Create the UI user by hand (no self sign-up), once per environment:
 aws cognito-idp admin-create-user --user-pool-id <pool-id> --username <email>
 ```
 
+AI search needs an Anthropic API key, once per environment (`docs/feature/AiSearch.Feature.md`, section 6). Create the key in the Anthropic Console in an organization paid with prepaid credits and auto-reload off, then store it by hand; it never goes into git or the Terraform state. Without it, `POST /chat/search` answers `503` and the rest of the app works.
+
+```
+aws ssm put-parameter --region eu-central-1 --name /toaletka/ai/anthropic-api-key --type SecureString --value <key>
+```
+
+The API reads it on the first chat call after a start; after replacing the key, redeploy or restart the container service.
+
 ## CI/CD (GitHub Actions)
 
 | Workflow            | Trigger                     | Does                                                         |
 | ------------------- | --------------------------- | ------------------------------------------------------------ |
-| `ci.yml`            | Pull request to `master`; called by `deploy-dev.yml` | ruff, UI build (with typecheck), `terraform fmt` and `validate`, end-to-end test (`tests/e2e/README.md`). No AWS access |
+| `ci.yml`            | Pull request to `master`; called by `deploy-dev.yml` | ruff, Listings API tests (pytest, moto), UI build (with typecheck), `terraform fmt` and `validate`, end-to-end test (`tests/e2e/README.md`). No AWS access |
 | `deploy-dev.yml`    | Push to `master`            | Runs `ci.yml`; only if it passes, calls `deploy.yml` for `dev`, unless the repository variable `DEV_AUTO_DEPLOY` is `false` |
 | `deploy-manual.yml` | "Run workflow" from `master` | Calls `deploy.yml` for `dev` or `prod`, with an optional ref  |
 | `deploy.yml`        | Reusable                    | Plan job → approval → apply job, both as `github-actions-<env>` |

@@ -3,36 +3,67 @@
 Endpoints convert between DTOs and app.core classes; the handlers do the work.
 """
 
-from fastapi import APIRouter, Response
+from typing import Annotated
+
+from fastapi import APIRouter, File, Form, Response, UploadFile
+from pydantic import ValidationError
 
 from app.api_layer.auth import CurrentUser
-from app.api_layer.dependencies import Repository, Searches
+from app.api_layer.dependencies import Images, Repository, Searches
+from app.api_layer.errors import ApiError
 from app.core.search import SearchStatus
 from app.dto.searches import CreateSearchRequest, SearchDto
 from app.endpoint.scopes import searches_read, searches_write
 from app.handlers import searches as handlers
+from app.services.image_processing import MAX_FILE_BYTES
 
 searches_router = APIRouter(prefix="/searches")
 
 
 @searches_router.get("", response_model=list[SearchDto], dependencies=[searches_read])
 def list_searches(
-    searches: Searches, repository: Repository, user_id: CurrentUser, status: SearchStatus | None = None
+    searches: Searches,
+    repository: Repository,
+    images: Images,
+    user_id: CurrentUser,
+    status: SearchStatus | None = None,
 ) -> list[SearchDto]:
-    return [SearchDto.from_core(found) for found in handlers.list_searches(searches, repository, user_id, status)]
+    found = handlers.list_searches(searches, repository, images, user_id, status)
+    return [SearchDto.from_core(overview) for overview in found]
+
+
+def _parse_search(search: str) -> CreateSearchRequest:
+    try:
+        return CreateSearchRequest.model_validate_json(search)
+    except ValidationError as error:
+        message = "; ".join(
+            "search" + "".join(f".{part}" for part in e["loc"]) + f": {e['msg']}" for e in error.errors()
+        )
+        raise ApiError(400, "VALIDATION_ERROR", message) from None
 
 
 @searches_router.post("", response_model=SearchDto, status_code=201, dependencies=[searches_write])
-def create_search(body: CreateSearchRequest, searches: Searches, user_id: CurrentUser) -> SearchDto:
-    return SearchDto.from_core(handlers.create(searches, user_id, body.to_core()))
+def create_search(
+    search: Annotated[str, Form(description="JSON: `title` and `criteria` (CreateSearchRequest)")],
+    image: Annotated[UploadFile, File(description="Reference image: JPEG, PNG or WebP, up to 5 MB")],
+    searches: Searches,
+    images: Images,
+    user_id: CurrentUser,
+) -> SearchDto:
+    """multipart/form-data with two parts. The image is validated before anything is stored:
+    `400 VALIDATION_ERROR` (missing image, format, dimensions, criteria), `413` over 5 MB."""
+    body = _parse_search(search)
+    # One byte over the limit is enough to know it is too big, without reading it all.
+    data = image.file.read(MAX_FILE_BYTES + 1)
+    return SearchDto.from_core(handlers.create(searches, images, user_id, body.to_core(), data))
 
 
 @searches_router.get("/{search_id}", response_model=SearchDto, dependencies=[searches_read])
-def get_search(search_id: str, searches: Searches, repository: Repository) -> SearchDto:
-    return SearchDto.from_core(handlers.get(searches, repository, search_id))
+def get_search(search_id: str, searches: Searches, repository: Repository, images: Images) -> SearchDto:
+    return SearchDto.from_core(handlers.get(searches, repository, images, search_id))
 
 
 @searches_router.delete("/{search_id}", status_code=204, dependencies=[searches_write])
-def delete_search(search_id: str, searches: Searches, repository: Repository) -> Response:
-    handlers.delete(searches, repository, search_id)
+def delete_search(search_id: str, searches: Searches, repository: Repository, images: Images) -> Response:
+    handlers.delete(searches, repository, images, search_id)
     return Response(status_code=204)

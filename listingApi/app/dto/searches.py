@@ -32,7 +32,7 @@ class CriteriaDto(CamelModel):
     price_min: int | None = Field(default=None, ge=0)
     price_max: int | None = Field(default=None, ge=0)
     location: LocationDto | None = None
-    # Displayed only; not used for matching until the AI feature.
+    # Displayed only; not used for matching.
     description: str | None = Field(default=None, max_length=500)
 
     @model_validator(mode="after")
@@ -71,6 +71,8 @@ class SearchDto(CamelModel):
     counts: ListingCountsDto
     created_at: str
     updated_at: str
+    # Presigned URL of the reference image, valid for 15 minutes; None on older searches.
+    image_url: str | None = None
 
     @classmethod
     def from_core(cls, overview: SearchOverview) -> "SearchDto":
@@ -83,14 +85,26 @@ class SearchDto(CamelModel):
             counts=ListingCountsDto.from_core(overview.counts),
             created_at=search.created_at,
             updated_at=search.updated_at,
+            image_url=overview.image_url,
         )
 
 
 class CreateSearchRequest(CamelModel):
-    """Sent by the UI. The API sets the id, the user id (token `sub`), `status=active` and the dates."""
+    """The `search` part of POST /searches (multipart, with the `image` part). Sent by the UI.
+
+    The API sets the id, the user id (token `sub`), `status=active` and the dates. A new search
+    needs `priceMax` (AiSearch.Feature.md, section 3); older searches may lack it, so it stays
+    optional in CriteriaDto.
+    """
 
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     criteria: CriteriaDto
+
+    @model_validator(mode="after")
+    def price_max_required(self) -> "CreateSearchRequest":
+        if self.criteria.price_max is None:
+            raise ValueError("criteria.priceMax is required")
+        return self
 
     def to_core(self) -> NewSearch:
         return NewSearch(title=self.title, criteria=self.criteria.to_core())

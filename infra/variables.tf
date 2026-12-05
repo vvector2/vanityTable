@@ -54,6 +54,12 @@ variable "api_image_tag" {
   nullable    = false
 }
 
+variable "ai_model_id" {
+  description = "Anthropic model id for AI search (docs/feature/AiSearch.Feature.md, section 6)."
+  type        = string
+  default     = "claude-haiku-5-5"
+}
+
 variable "api_power" {
   description = "Lightsail container power: nano or micro."
   type        = string

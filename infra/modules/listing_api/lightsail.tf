@@ -27,6 +27,12 @@ resource "aws_lightsail_container_service_deployment_version" "api" {
       SCAN_JOBS_TABLE_NAME  = var.scan_jobs_table_name
       SEARCHES_TABLE_NAME   = var.searches_table_name
       SCAN_FUNCTION_NAME    = var.sync_function_name
+      USAGE_TABLE_NAME      = var.usage_table_name
+      IMAGES_BUCKET         = var.search_images_bucket
+      # AI search with Claude; the key is read from SSM on the first chat call.
+      AI_PROVIDER                 = "anthropic"
+      AI_MODEL_ID                 = var.ai_model_id
+      ANTHROPIC_API_KEY_PARAMETER = var.anthropic_api_key_parameter
       # The UI calls the API through CloudFront on its own origin, so CORS stays off.
       ALLOWED_ORIGINS = ""
       # Every endpoint but /health needs a Cognito access token from this pool.

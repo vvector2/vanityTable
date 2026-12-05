@@ -172,3 +172,21 @@ resource "aws_dynamodb_table" "scan_jobs" {
     }
   }
 }
+
+# Model tokens per user per UTC day for AI search (docs/feature/AiSearch.Feature.md, section 7).
+# Key <userId>#<date>; counters are only needed for the current day, so TTL removes them.
+resource "aws_dynamodb_table" "usage" {
+  name         = "${var.name}-usage"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "id"
+
+  attribute {
+    name = "id"
+    type = "S"
+  }
+
+  ttl {
+    attribute_name = "expiresAt"
+    enabled        = true
+  }
+}

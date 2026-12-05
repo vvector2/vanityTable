@@ -25,11 +25,17 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      # No tests yet; add pytest here with the first test module.
       - name: Lint
         run: pipx run ruff==0.17.1 check syncJob listingApi tests
       - name: Compile
         run: python -m compileall -q syncJob/src listingApi/app
+      # moto stands in for DynamoDB and S3, the fake model for Anthropic: no credentials needed.
+      - name: Listings API tests
+        working-directory: listingApi
+        run: |
+          pip install pipenv
+          pipenv sync --dev
+          pipenv run pytest -q
 
   ui:
     runs-on: ubuntu-latest

@@ -2,7 +2,7 @@
 
 Date: 2026-12-05 | Status: matches `infra/modules/common/dynamodb.tf`.
 
-DynamoDB, region `eu-central-1`. Every table is on-demand (pay per request) and has a string partition key `id`. Table names get the environment prefix (`<name>-listings`, `<name>-searches`, `<name>-scan-jobs`). What the entities mean: `domain.md`.
+DynamoDB, region `eu-central-1`. Every table is on-demand (pay per request) and has a string partition key `id`. Table names get the environment prefix (`<name>-listings`, `<name>-searches`, `<name>-scan-jobs`, `<name>-usage`). What the entities mean: `domain.md`.
 
 ## Tables
 
@@ -11,6 +11,7 @@ DynamoDB, region `eu-central-1`. Every table is on-demand (pay per request) and 
 | `Listings`  | Listings and their decisions   | yes                 | yes                    | no          |
 | `Searches`  | Searches and their criteria    | yes                 | yes                    | no          |
 | `ScanJobs`  | One item per sync run          | no                  | no                     | `expiresAt` |
+| `Usage`     | AI search tokens per user per day | no               | no                     | `expiresAt` |
 
 Decisions and criteria cannot be rebuilt, so their tables are protected. Scan jobs are short-lived status data.
 
@@ -49,8 +50,11 @@ A GSI key is one attribute, so the search and status pair is stored explicitly i
 | `title`     | S    |                                                        |
 | `criteria`  | M    | `keywords`, `excludeKeywords`, `priceMin`, `priceMax`, `location` (`city`, `radiusKm`), `description`; unset fields left out |
 | `status`    | S    | `active`                                               |
+| `imageKey`  | S    | S3 key of the reference image, `searches/<userId>/<searchId>.jpg`; missing on searches from before AI search |
 | `createdAt` | S    | ISO-8601 UTC                                           |
 | `updatedAt` | S    | ISO-8601 UTC                                           |
+
+`criteria.priceMax` is required for new searches (AI search) but may be missing on older ones.
 
 | GSI                      | Partition key | Sort key    | Projection |
 | ------------------------ | ------------- | ----------- | ---------- |
@@ -74,6 +78,18 @@ A GSI key is one attribute, so the search and status pair is stored explicitly i
 | ---------------------- | ------------- | ----------- | ---------- |
 | `kind-createdAt-index` | `kind`        | `createdAt` | ALL        |
 
+## Usage
+
+| Attribute   | Type | Notes                                                       |
+| ----------- | ---- | ----------------------------------------------------------- |
+| `id`        | S    | Partition key. `<userId>#<YYYY-MM-DD>` (UTC day)            |
+| `tokens`    | N    | Model tokens counted that day, reservations included        |
+| `expiresAt` | N    | TTL, epoch seconds, 2 days after the first call of the day  |
+
+## Search images (S3)
+
+Private bucket `<name>-search-images-*`, one JPEG per search at `searches/<userId>/<searchId>.jpg` (at most 1600 px, no EXIF). Written on `POST /searches`, deleted with the search.
+
 ## Access patterns
 
 | Pattern                         | Implementation                                                                          |
@@ -86,7 +102,8 @@ A GSI key is one attribute, so the search and status pair is stored explicitly i
 | Admin delete                    | `DeleteItem` with `attribute_exists(id)`                                                |
 | Home screen                     | Query `userId-createdAt-index`, newest first                                            |
 | Active searches (sync job)      | Query `status-createdAt-index` with `status = active`                                   |
-| Delete a search                 | Query its listings by the three `searchStatus` values, `BatchWriteItem` deletes, then delete the search |
+| Delete a search                 | Query its listings by the three `searchStatus` values, `BatchWriteItem` deletes, delete its image in S3, then delete the search |
+| Reserve AI tokens               | `UpdateItem` `ADD tokens` on `<userId>#<day>` with `attribute_not_exists(tokens) OR tokens <= limit - reserved`; afterwards `ADD` the difference to the real count |
 | Active scan, last success       | Query `kind-createdAt-index`, newest first, filtered by `status`                        |
 
 GSI reads are eventually consistent: after a status change the UI removes the listing locally instead of trusting an instant re-fetch.

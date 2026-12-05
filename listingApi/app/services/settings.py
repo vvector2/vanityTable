@@ -20,6 +20,19 @@ class Settings:
     searches_table_name: str
     # Sync Lambda that POST /scan-job invokes. Unset: POST /scan-job only records the job.
     scan_function_name: str | None
+    usage_table_name: str
+    # Private bucket for the searches' reference images.
+    images_bucket: str
+    # S3 address the browser opens presigned image URLs at, when it differs from the API's
+    # (LocalStack in Docker Compose). Unset: the normal S3 address.
+    images_public_endpoint_url: str | None
+    # `anthropic` (default) or `fake`: hard-coded answers for local runs and the e2e test.
+    ai_provider: str
+    ai_model_id: str
+    # SSM SecureString holding the Anthropic API key. ANTHROPIC_API_KEY, if set, wins (local runs).
+    anthropic_key_parameter: str | None
+    anthropic_api_key: str | None
+    ai_daily_token_limit: int
 
 
 def load_settings() -> Settings:
@@ -37,4 +50,12 @@ def load_settings() -> Settings:
         scan_jobs_table_name=os.environ.get("SCAN_JOBS_TABLE_NAME", "ScanJobs"),
         searches_table_name=os.environ.get("SEARCHES_TABLE_NAME", "Searches"),
         scan_function_name=os.environ.get("SCAN_FUNCTION_NAME") or None,
+        usage_table_name=os.environ.get("USAGE_TABLE_NAME", "Usage"),
+        images_bucket=os.environ.get("IMAGES_BUCKET", "toaletka-search-images"),
+        images_public_endpoint_url=os.environ.get("IMAGES_PUBLIC_ENDPOINT_URL") or None,
+        ai_provider=(os.environ.get("AI_PROVIDER") or "anthropic").lower(),
+        ai_model_id=os.environ.get("AI_MODEL_ID") or "claude-haiku-5-5",
+        anthropic_key_parameter=os.environ.get("ANTHROPIC_API_KEY_PARAMETER") or None,
+        anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY") or None,
+        ai_daily_token_limit=int(os.environ.get("AI_DAILY_TOKEN_LIMIT") or 50_000),
     )

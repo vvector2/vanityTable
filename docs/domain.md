@@ -15,7 +15,7 @@ User 1 --- * Search 1 --- * Listing
 | Entity       | Meaning                                                                           |
 | ------------ | --------------------------------------------------------------------------------- |
 | User         | The one person who reviews listings. A Cognito user, created by hand; no sign-up. |
-| Search       | What the user is looking for: a title plus criteria. Owns its own listings.       |
+| Search       | What the user is looking for: a title, criteria and a reference image. Owns its own listings. |
 | Criteria     | The filter inside a search: keywords, excluded words, price range, location.      |
 | Listing      | One OLX ad as seen by one search, with the user's decision on it.                 |
 | Scan job     | One sync run that fetches OLX for one search and uploads new listings.            |
@@ -30,12 +30,22 @@ User 1 --- * Search 1 --- * Listing
 | `title`     | Shown on the home screen, 1 to 80 characters                         |
 | `criteria`  | See Criteria                                                         |
 | `status`    | Always `active` for now; pausing comes later                         |
+| image       | One reference image (JPEG in S3, at most 1600 px, no EXIF). Required for new searches; older ones have none. Shown only; not used for matching |
 | `createdAt`, `updatedAt` | ISO-8601 UTC                                            |
 
 Rules:
 
+- A new search needs at least one keyword, `priceMax` and an image (`feature/AiSearch.Feature.md`).
 - Searches are created and deleted, never edited. To change the criteria, delete the search and create a new one.
-- Deleting a search deletes its listings.
+- Deleting a search deletes its listings and its image.
+
+### AI search (how a search is made)
+
+The user describes the search in Polish; Claude Haiku 5.5 turns the text into criteria (`POST /chat/search`). The API keeps no conversation: each call carries all messages so far (up to 5, 500 characters each).
+
+- The answer is `Complete` when `keywords` and `priceMax` are set, otherwise `Incomplete` with one question asking for everything missing. The code decides, not the model.
+- Each user may use 50,000 model tokens per UTC day (counted in the `Usage` table); over that, `429` and the model is not called.
+- Only the user's text is sent to the model; the image never is.
 
 ## Criteria
 
@@ -43,7 +53,7 @@ Rules:
 | ----------------- | ----------------------------------------------------------------------------- |
 | `keywords`        | 1 to 10 words, each 2 to 50 characters. Fuzzy-matched.                        |
 | `excludeKeywords` | Up to 10 words. A listing containing one is dropped.                          |
-| `priceMin`, `priceMax` | Whole PLN, 0 or more, optional; `priceMin <= priceMax`                   |
+| `priceMin`, `priceMax` | Whole PLN, 0 or more; `priceMin <= priceMax`. `priceMax` is required for new searches, optional on older ones |
 | `location`        | Optional `{ city, radiusKm }`                                                 |
 | `description`     | Free text up to 500 characters. Shown only; not used for matching.            |
 

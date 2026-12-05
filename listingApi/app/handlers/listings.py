@@ -2,8 +2,8 @@
 
 from app.api_layer.errors import ApiError
 from app.core.listing import Listing, ListingCounts, ListingsPage, ListingStatus, NewListing
-from app.infra.listing_repository import ListingAlreadyExists, ListingNotFound, ListingRepository
-from app.infra.search_repository import SearchRepository
+from app.infra.db.listing_repository import ListingAlreadyExists, ListingNotFound, ListingRepository
+from app.infra.db.search_repository import SearchRepository
 
 
 def list_page(

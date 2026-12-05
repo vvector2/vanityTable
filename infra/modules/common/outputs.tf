@@ -61,3 +61,19 @@ output "searches_table_name" {
 output "searches_table_arn" {
   value = aws_dynamodb_table.searches.arn
 }
+
+output "usage_table_name" {
+  value = aws_dynamodb_table.usage.name
+}
+
+output "usage_table_arn" {
+  value = aws_dynamodb_table.usage.arn
+}
+
+output "search_images_bucket" {
+  value = aws_s3_bucket.search_images.bucket
+}
+
+output "search_images_bucket_arn" {
+  value = aws_s3_bucket.search_images.arn
+}

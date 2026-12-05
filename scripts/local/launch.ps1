@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Runs the whole app locally: LocalStack (DynamoDB), the listings API, the sync job and the UI.
+  Runs the whole app locally: LocalStack (DynamoDB, S3), the listings API, the sync job and the UI.
 
 .DESCRIPTION
   Usage: launch [-UiPort 5174]   (scripts\win\launch.cmd calls this script)
@@ -93,6 +93,12 @@ try {
     # Scans go to the local sync job above instead of LocalStack (its free image has no container Lambdas).
     $env:SCAN_FUNCTION_NAME = "toaletka-sync-local"
     $env:AWS_ENDPOINT_URL_LAMBDA = "http://127.0.0.1:9001"
+    # AI search: reference images in the LocalStack bucket, hard-coded model answers (no
+    # Anthropic calls or credits). Set AI_PROVIDER=anthropic and ANTHROPIC_API_KEY before
+    # launch to try the real model.
+    $env:USAGE_TABLE_NAME = "Usage"
+    $env:IMAGES_BUCKET = "toaletka-search-images"
+    if (-not $env:AI_PROVIDER) { $env:AI_PROVIDER = "fake" }
 
     # The UI signs in against the dev pool; .local files are not committed.
     @(

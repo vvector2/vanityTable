@@ -13,7 +13,7 @@ from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 
 from app.core.search import Criteria, Location, NewSearch, Search, SearchStatus
-from app.infra.listing_repository import utc_now
+from app.infra.db.listing_repository import utc_now
 
 USER_INDEX = "userId-createdAt-index"
 STATUS_INDEX = "status-createdAt-index"
@@ -64,6 +64,7 @@ def to_search(item: dict[str, Any]) -> Search:
         status=SearchStatus(item["status"]),
         created_at=item["createdAt"],
         updated_at=item.get("updatedAt", item["createdAt"]),
+        image_key=item.get("imageKey"),
     )
 
 
@@ -99,10 +100,18 @@ class SearchRepository:
     def exists(self, search_id: str) -> bool:
         return "Item" in self._table.get_item(Key={"id": search_id}, ProjectionExpression="id")
 
-    def create(self, user_id: str, search: NewSearch) -> Search:
+    @staticmethod
+    def new_id() -> str:
+        return str(uuid.uuid4())
+
+    def create(
+        self, user_id: str, search: NewSearch, search_id: str | None = None, image_key: str | None = None
+    ) -> Search:
+        """Stores a new search. The id may be chosen first (new_id), so the image can be stored
+        under it before the search."""
         now = utc_now()
         item = {
-            "id": str(uuid.uuid4()),
+            "id": search_id or self.new_id(),
             "userId": user_id,
             "title": search.title,
             "criteria": criteria_to_item(search.criteria),
@@ -110,6 +119,8 @@ class SearchRepository:
             "createdAt": now,
             "updatedAt": now,
         }
+        if image_key:
+            item["imageKey"] = image_key
         self._table.put_item(Item=item, ConditionExpression="attribute_not_exists(id)")
         return to_search(item)
 

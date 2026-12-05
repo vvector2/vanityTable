@@ -1,5 +1,6 @@
 # The whole app for the end-to-end test, with OLX replaced by a fake serving fixture pages.
-# Only Cognito (sign-in and tokens) is the real dev pool.
+# Only Cognito (sign-in and tokens) is the real dev pool. The AI search model is a fake with
+# hard-coded answers (AI_PROVIDER=fake), so the test never calls Anthropic.
 # Started by scripts/local/e2e.ps1 (e2e.cmd, through WSL) or scripts/ci/e2e.sh (GitHub Actions)
 # with --env-file tests/e2e/dev-cognito.env (public Cognito settings). SYNC_CLIENT_SECRET comes
 # from the environment (e2e.ps1 reads it from tests/e2e/.env, CI from a GitHub secret).
@@ -16,7 +17,8 @@ services:
     ports:
       - "4566:4566"
     environment:
-      SERVICES: dynamodb
+      # S3 holds the searches' reference images (AI search).
+      SERVICES: dynamodb,s3
       AWS_DEFAULT_REGION: eu-central-1
     volumes:
       - ../../scripts/local/localstack-init:/etc/localstack/init/ready.d:ro
@@ -84,6 +86,11 @@ services:
       AWS_SECRET_ACCESS_KEY: test
       SCAN_FUNCTION_NAME: toaletka-sync-local
       AWS_ENDPOINT_URL_LAMBDA: http://sync-job:9001
+      USAGE_TABLE_NAME: Usage
+      IMAGES_BUCKET: toaletka-search-images
+      # Presigned image URLs are opened by the browser on the host, not inside Compose.
+      IMAGES_PUBLIC_ENDPOINT_URL: http://localhost:4566
+      AI_PROVIDER: fake
     depends_on:
       localstack:
         condition: service_healthy

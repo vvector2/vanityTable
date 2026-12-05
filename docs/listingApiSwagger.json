@@ -104,34 +104,34 @@
             }
           },
           "400": {
+            "description": "Invalid parameters or body (VALIDATION_ERROR)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Invalid parameters or body (VALIDATION_ERROR)"
+            }
           },
           "401": {
+            "description": "Missing or invalid token",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Missing or invalid token"
+            }
           },
           "403": {
+            "description": "Token lacks the scope",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Token lacks the scope"
+            }
           }
         },
         "security": [
@@ -183,34 +183,34 @@
             }
           },
           "400": {
+            "description": "Invalid parameters or body (VALIDATION_ERROR)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Invalid parameters or body (VALIDATION_ERROR)"
+            }
           },
           "401": {
+            "description": "Missing or invalid token",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Missing or invalid token"
+            }
           },
           "403": {
+            "description": "Token lacks the scope",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Token lacks the scope"
+            }
           }
         },
         "security": [
@@ -265,34 +265,34 @@
             }
           },
           "400": {
+            "description": "Invalid parameters or body (VALIDATION_ERROR)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Invalid parameters or body (VALIDATION_ERROR)"
+            }
           },
           "401": {
+            "description": "Missing or invalid token",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Missing or invalid token"
+            }
           },
           "403": {
+            "description": "Token lacks the scope",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Token lacks the scope"
+            }
           }
         },
         "security": [
@@ -355,34 +355,34 @@
             }
           },
           "400": {
+            "description": "Invalid parameters or body (VALIDATION_ERROR)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Invalid parameters or body (VALIDATION_ERROR)"
+            }
           },
           "401": {
+            "description": "Missing or invalid token",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Missing or invalid token"
+            }
           },
           "403": {
+            "description": "Token lacks the scope",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Token lacks the scope"
+            }
           }
         },
         "security": [
@@ -428,34 +428,34 @@
             "description": "Successful Response"
           },
           "400": {
+            "description": "Invalid parameters or body (VALIDATION_ERROR)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Invalid parameters or body (VALIDATION_ERROR)"
+            }
           },
           "401": {
+            "description": "Missing or invalid token",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Missing or invalid token"
+            }
           },
           "403": {
+            "description": "Token lacks the scope",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Token lacks the scope"
+            }
           }
         },
         "security": [
@@ -510,34 +510,34 @@
             }
           },
           "400": {
+            "description": "Invalid parameters or body (VALIDATION_ERROR)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Invalid parameters or body (VALIDATION_ERROR)"
+            }
           },
           "401": {
+            "description": "Missing or invalid token",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Missing or invalid token"
+            }
           },
           "403": {
+            "description": "Token lacks the scope",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Token lacks the scope"
+            }
           }
         },
         "security": [
@@ -581,34 +581,34 @@
             }
           },
           "400": {
+            "description": "Invalid parameters or body (VALIDATION_ERROR)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Invalid parameters or body (VALIDATION_ERROR)"
+            }
           },
           "401": {
+            "description": "Missing or invalid token",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Missing or invalid token"
+            }
           },
           "403": {
+            "description": "Token lacks the scope",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Token lacks the scope"
+            }
           }
         },
         "security": [
@@ -661,34 +661,34 @@
             }
           },
           "400": {
+            "description": "Invalid parameters or body (VALIDATION_ERROR)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Invalid parameters or body (VALIDATION_ERROR)"
+            }
           },
           "401": {
+            "description": "Missing or invalid token",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Missing or invalid token"
+            }
           },
           "403": {
+            "description": "Token lacks the scope",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Token lacks the scope"
+            }
           }
         },
         "security": [
@@ -751,34 +751,34 @@
             }
           },
           "400": {
+            "description": "Invalid parameters or body (VALIDATION_ERROR)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Invalid parameters or body (VALIDATION_ERROR)"
+            }
           },
           "401": {
+            "description": "Missing or invalid token",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Missing or invalid token"
+            }
           },
           "403": {
+            "description": "Token lacks the scope",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Token lacks the scope"
+            }
           }
         },
         "security": [
@@ -842,34 +842,34 @@
             }
           },
           "400": {
+            "description": "Invalid parameters or body (VALIDATION_ERROR)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Invalid parameters or body (VALIDATION_ERROR)"
+            }
           },
           "401": {
+            "description": "Missing or invalid token",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Missing or invalid token"
+            }
           },
           "403": {
+            "description": "Token lacks the scope",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Token lacks the scope"
+            }
           }
         },
         "security": [
@@ -880,6 +880,7 @@
       },
       "post": {
         "summary": "Create Search",
+        "description": "multipart/form-data with two parts. The image is validated before anything is stored:\n`400 VALIDATION_ERROR` (missing image, format, dimensions, criteria), `413` over 5 MB.",
         "operationId": "create_search_searches_post",
         "parameters": [
           {
@@ -902,9 +903,9 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": {
+            "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/CreateSearchRequest"
+                "$ref": "#/components/schemas/Body_create_search_searches_post"
               }
             }
           }
@@ -921,34 +922,44 @@
             }
           },
           "400": {
+            "description": "Invalid parameters or body (VALIDATION_ERROR)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Invalid parameters or body (VALIDATION_ERROR)"
+            }
           },
           "401": {
+            "description": "Missing or invalid token",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Missing or invalid token"
+            }
           },
           "403": {
+            "description": "Token lacks the scope",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Token lacks the scope"
+            }
+          },
+          "413": {
+            "description": "Image larger than 5 MB (PAYLOAD_TOO_LARGE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1001,34 +1012,34 @@
             }
           },
           "400": {
+            "description": "Invalid parameters or body (VALIDATION_ERROR)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Invalid parameters or body (VALIDATION_ERROR)"
+            }
           },
           "401": {
+            "description": "Missing or invalid token",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Missing or invalid token"
+            }
           },
           "403": {
+            "description": "Token lacks the scope",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Token lacks the scope"
+            }
           }
         },
         "security": [
@@ -1072,34 +1083,146 @@
             "description": "Successful Response"
           },
           "400": {
+            "description": "Invalid parameters or body (VALIDATION_ERROR)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Invalid parameters or body (VALIDATION_ERROR)"
+            }
           },
           "401": {
+            "description": "Missing or invalid token",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Missing or invalid token"
+            }
           },
           "403": {
+            "description": "Token lacks the scope",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorDto"
                 }
               }
-            },
-            "description": "Token lacks the scope"
+            }
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ]
+      }
+    },
+    "/chat/search": {
+      "post": {
+        "summary": "Search Chat",
+        "description": "Turns the user's messages into criteria. `429` over the daily token limit (the model is not\ncalled), `502` when the model fails, `503` when AI search is unavailable (no credits).",
+        "operationId": "search_chat_chat_search_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchChatRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchChatResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or body (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Token lacks the scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Daily AI token limit reached; the model was not called (LIMIT_EXCEEDED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The model call failed (MODEL_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "AI search unavailable, e.g. no credits left (AI_UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1112,6 +1235,36 @@
   },
   "components": {
     "schemas": {
+      "Body_create_search_searches_post": {
+        "properties": {
+          "search": {
+            "type": "string",
+            "title": "Search",
+            "description": "JSON: `title` and `criteria` (CreateSearchRequest)"
+          },
+          "image": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Image",
+            "description": "Reference image: JPEG, PNG or WebP, up to 5 MB"
+          }
+        },
+        "type": "object",
+        "required": [
+          "search",
+          "image"
+        ],
+        "title": "Body_create_search_searches_post"
+      },
+      "ChatStatus": {
+        "type": "string",
+        "enum": [
+          "Complete",
+          "Incomplete"
+        ],
+        "title": "ChatStatus"
+      },
       "CreateListingRequest": {
         "properties": {
           "searchId": {
@@ -1191,26 +1344,6 @@
         "title": "CreateListingRequest",
         "description": "Sent by the sync job. The internal id, status and timestamps are set by the API.\n\n`search_id` plus `source_id` is the idempotency key. `source_id` is the source website\nname plus the listing's ID on that website, e.g. \"olx:123\". A second POST with the same\npair creates nothing; the same ad in another search is a separate listing."
       },
-      "CreateSearchRequest": {
-        "properties": {
-          "title": {
-            "type": "string",
-            "maxLength": 80,
-            "minLength": 1,
-            "title": "Title"
-          },
-          "criteria": {
-            "$ref": "#/components/schemas/CriteriaDto"
-          }
-        },
-        "type": "object",
-        "required": [
-          "title",
-          "criteria"
-        ],
-        "title": "CreateSearchRequest",
-        "description": "Sent by the UI. The API sets the id, the user id (token `sub`), `status=active` and the dates."
-      },
       "CriteriaDto": {
         "properties": {
           "keywords": {
@@ -1287,6 +1420,74 @@
         ],
         "title": "CriteriaDto",
         "description": "Filter of a search. See docs/feature/SeachCriteria.Feature.md, section 4. Prices are in PLN."
+      },
+      "DraftCriteriaDto": {
+        "properties": {
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords"
+          },
+          "excludeKeywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Excludekeywords"
+          },
+          "priceMin": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pricemin"
+          },
+          "priceMax": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pricemax"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocationDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keywords",
+          "excludeKeywords"
+        ],
+        "title": "DraftCriteriaDto",
+        "description": "Criteria collected so far. `keywords` may be empty and `priceMax` null while `Incomplete`."
       },
       "LatestScanDto": {
         "properties": {
@@ -1619,6 +1820,60 @@
         ],
         "title": "ScanJobStatus"
       },
+      "SearchChatRequest": {
+        "properties": {
+          "messages": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages"
+        ],
+        "title": "SearchChatRequest",
+        "description": "All the user's messages of this chat so far, oldest first. The API keeps no state."
+      },
+      "SearchChatResponse": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ChatStatus"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "criteria": {
+            "$ref": "#/components/schemas/DraftCriteriaDto"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "title",
+          "criteria"
+        ],
+        "title": "SearchChatResponse",
+        "description": "`Complete` when `keywords` and `priceMax` are set (decided by the API, not the model); then\n`question` is null and the UI asks for the image. `Incomplete` carries one Polish question\nasking for everything missing."
+      },
       "SearchDto": {
         "properties": {
           "id": {
@@ -1645,6 +1900,17 @@
           "updatedAt": {
             "type": "string",
             "title": "Updatedat"
+          },
+          "imageUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imageurl"
           }
         },
         "type": "object",
@@ -1695,21 +1961,42 @@
         "title": "UpdateListingStatusRequest"
       },
       "ErrorDto": {
-        "type": "object",
+        "properties": {
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
         "required": [
           "error",
           "message"
         ],
         "title": "ErrorDto",
+        "type": "object"
+      },
+      "CreateSearchRequest": {
+        "description": "The `search` part of POST /searches (multipart, with the `image` part). Sent by the UI.\n\nThe API sets the id, the user id (token `sub`), `status=active` and the dates. A new search\nneeds `priceMax` (AiSearch.Feature.md, section 3); older searches may lack it, so it stays\noptional in CriteriaDto.",
         "properties": {
-          "error": {
-            "type": "string",
-            "example": "VALIDATION_ERROR"
-          },
-          "message": {
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title",
             "type": "string"
+          },
+          "criteria": {
+            "$ref": "#/components/schemas/CriteriaDto"
           }
-        }
+        },
+        "required": [
+          "title",
+          "criteria"
+        ],
+        "title": "CreateSearchRequest",
+        "type": "object"
       }
     },
     "securitySchemes": {

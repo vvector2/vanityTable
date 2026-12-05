@@ -19,6 +19,7 @@ from boto3.dynamodb.conditions import Attr
 from playwright.sync_api import Page, expect
 
 UI_URL = "http://localhost:5173/"
+API_URL = "http://localhost:8000"
 LOCALSTACK_URL = "http://localhost:4566"
 FAKE_OLX_URL = "http://localhost:8081"
 FIXTURE = Path(__file__).parent / "fake_olx" / "fixtures" / "ads.json"
@@ -84,10 +85,49 @@ class LocalDb:
     def scan_jobs_of(self, search_id: str) -> list[dict[str, Any]]:
         return self._scan("ScanJobs", Attr("searchId").eq(search_id))
 
+    def usage(self) -> list[dict[str, Any]]:
+        return self._scan("Usage", Attr("id").exists())
+
+
+class LocalS3:
+    """Reads the LocalStack bucket of the searches' reference images."""
+
+    BUCKET = "toaletka-search-images"
+
+    def __init__(self) -> None:
+        self._s3 = boto3.client(
+            "s3",
+            endpoint_url=LOCALSTACK_URL,
+            region_name="eu-central-1",
+            aws_access_key_id="test",
+            aws_secret_access_key="test",
+        )
+
+    def keys(self, prefix: str = "searches/") -> list[str]:
+        listed = self._s3.list_objects_v2(Bucket=self.BUCKET, Prefix=prefix)
+        return [item["Key"] for item in listed.get("Contents", [])]
+
 
 @pytest.fixture(scope="session")
 def db() -> LocalDb:
     return LocalDb()
+
+
+@pytest.fixture(scope="session")
+def s3() -> LocalS3:
+    return LocalS3()
+
+
+def access_token(page: Page) -> str:
+    """The signed-in UI's Cognito access token, from the oidc-client-ts session storage."""
+    token = page.evaluate(
+        """() => {
+            const key = Object.keys(sessionStorage).find(k => k.startsWith("oidc.user:"));
+            return key ? JSON.parse(sessionStorage.getItem(key)).access_token : null;
+        }"""
+    )
+    assert token, "no access token in session storage; is the user signed in?"
+    return token
 
 
 def fake_olx_requests() -> dict[str, int]:

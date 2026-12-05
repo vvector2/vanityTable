@@ -24,6 +24,25 @@ data "aws_iam_policy_document" "api" {
     ]
   }
 
+  # AI search: token counters per user and day (reserve, then correct).
+  statement {
+    actions   = ["dynamodb:UpdateItem", "dynamodb:GetItem"]
+    resources = [var.usage_table_arn]
+  }
+
+  # Reference images: stored on create, deleted with the search; GetObject signs presigned URLs.
+  statement {
+    actions   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
+    resources = ["${var.search_images_bucket_arn}/searches/*"]
+  }
+
+  # The Anthropic API key. SecureString with the AWS managed key, which SSM decrypts for any
+  # principal allowed to read the parameter, so no kms statement is needed.
+  statement {
+    actions   = ["ssm:GetParameter"]
+    resources = ["arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter${var.anthropic_api_key_parameter}"]
+  }
+
   # POST /scan-job starts a sync run with an async invoke.
   statement {
     actions   = ["lambda:InvokeFunction"]

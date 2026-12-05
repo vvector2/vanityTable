@@ -30,6 +30,13 @@ module "listing_api" {
   cognito_issuer        = module.common.cognito_issuer
   listings_scope_prefix = module.common.listings_scope_prefix
   searches_scope_prefix = module.common.searches_scope_prefix
+
+  usage_table_name            = module.common.usage_table_name
+  usage_table_arn             = module.common.usage_table_arn
+  search_images_bucket        = module.common.search_images_bucket
+  search_images_bucket_arn    = module.common.search_images_bucket_arn
+  ai_model_id                 = var.ai_model_id
+  anthropic_api_key_parameter = "/${var.name}/ai/anthropic-api-key"
 }
 
 module "frontend" {
