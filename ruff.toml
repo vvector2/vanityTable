@@ -1,4 +1,4 @@
-# Lint rules for syncJob/ and listingApi/, used by .github/workflows/ci.yml.
+# Lint rules for syncJob/, listingApi/ and tests/, used by .github/workflows/ci.yml.
 # Explicit, so a new ruff release with other defaults does not change what CI checks.
 target-version = "py312"
 

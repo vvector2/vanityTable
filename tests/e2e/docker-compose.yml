@@ -1,0 +1,117 @@
+# The whole app for the end-to-end test, with OLX replaced by a fake serving fixture pages.
+# Only Cognito (sign-in and tokens) is the real dev pool.
+# Started by scripts/local/e2e.ps1 (e2e.cmd, through WSL) or scripts/ci/e2e.sh (GitHub Actions)
+# with --env-file tests/e2e/dev-cognito.env (public Cognito settings). SYNC_CLIENT_SECRET comes
+# from the environment (e2e.ps1 reads it from tests/e2e/.env, CI from a GitHub secret).
+# No AWS credentials are needed. See tests/e2e/README.md.
+#
+# Host ports match launch.cmd (Cognito redirects back to http://localhost:5173/ only),
+# so stop launch before running the test.
+
+name: toaletka-e2e
+
+services:
+  localstack:
+    image: localstack/localstack:4.9
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: dynamodb
+      AWS_DEFAULT_REGION: eu-central-1
+    volumes:
+      - ../../scripts/local/localstack-init:/etc/localstack/init/ready.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf localhost:4566/_localstack/init/ready | grep -q '\"completed\": true'"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  fake-olx:
+    image: python:3.12-slim
+    working_dir: /app
+    command: ["python", "-u", "server.py", "--port", "8080", "--public-url", "http://localhost:8081"]
+    volumes:
+      - ./fake_olx:/app:ro
+    ports:
+      - "8081:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  sync-job:
+    build:
+      context: ../../syncJob
+    # The local Lambda Invoke API instead of the Lambda runtime emulator: it runs "Event"
+    # invokes in the background like Lambda does (the emulator runs them synchronously).
+    entrypoint: ["python3", "-m", "local.local_lambda", "--host", "0.0.0.0", "--port", "9001"]
+    command: []
+    shm_size: "1gb"
+    environment:
+      LISTING_API_URL: http://listing-api:8000
+      COGNITO_TOKEN_URL: ${COGNITO_TOKEN_URL:?see tests/e2e/README.md}
+      COGNITO_CLIENT_ID: ${SYNC_CLIENT_ID:?see tests/e2e/README.md}
+      COGNITO_CLIENT_SECRET: ${SYNC_CLIENT_SECRET:?set SYNC_CLIENT_SECRET, see tests/e2e/README.md}
+      COGNITO_SCOPE: ${LISTINGS_SCOPE_PREFIX}/create searches/read
+      AWS_DEFAULT_REGION: eu-central-1
+      OLX_BASE_URL: http://fake-olx:8080/oferty/q-{query}/
+      PAGE_DELAY_SECONDS: "0"
+      PAGE_ATTEMPTS: "1"
+    depends_on:
+      fake-olx:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('localhost', 9001), 2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  listing-api:
+    build:
+      context: ../../listingApi
+    ports:
+      - "8000:8000"
+    environment:
+      COGNITO_ISSUER: ${COGNITO_ISSUER:?see tests/e2e/README.md}
+      COGNITO_SCOPE_PREFIX: ${LISTINGS_SCOPE_PREFIX}
+      TABLE_NAME: Listings
+      ALLOWED_ORIGINS: http://localhost:5173
+      AWS_REGION: eu-central-1
+      AWS_DEFAULT_REGION: eu-central-1
+      AWS_ENDPOINT_URL: http://localstack:4566
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SCAN_FUNCTION_NAME: toaletka-sync-local
+      AWS_ENDPOINT_URL_LAMBDA: http://sync-job:9001
+    depends_on:
+      localstack:
+        condition: service_healthy
+      sync-job:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  ui:
+    build:
+      context: ../../ui
+      dockerfile: ../tests/e2e/ui.Dockerfile
+    ports:
+      - "5173:5173"
+    environment:
+      # Variables already set win over ui/.env* files in Vite.
+      VITE_API_URL: http://localhost:8000
+      VITE_COGNITO_AUTHORITY: ${COGNITO_ISSUER}
+      VITE_COGNITO_CLIENT_ID: ${UI_CLIENT_ID:?see tests/e2e/README.md}
+      VITE_COGNITO_DOMAIN: ${COGNITO_DOMAIN_URL:?see tests/e2e/README.md}
+    depends_on:
+      listing-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:5173/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 60

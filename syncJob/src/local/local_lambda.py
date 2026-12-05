@@ -1,6 +1,6 @@
 """Serves the sync handler behind the Lambda Invoke API, so a local Listings API can start scans.
 
-Started by launch (scripts/local/launch.ps1): pipenv run python -m local.local_lambda [--port 9001]
+Started by launch (scripts/local/launch.ps1): pipenv run python -m local.local_lambda [--host 127.0.0.1] [--port 9001]
 (from syncJob/src, so the handler and its packages import as they do on Lambda)
 The API reaches it through AWS_ENDPOINT_URL_LAMBDA and invokes it like the deployed function
 (POST /2015-03-31/functions/<name>/invocations). "Event" invokes return 202 at once and run in
@@ -72,10 +72,12 @@ class InvokeHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    # 0.0.0.0 inside a container (tests/e2e); loopback only on your machine.
+    parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=9001)
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [sync] %(message)s")
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), InvokeHandler)
-    logger.info("Local sync Lambda listening on http://localhost:%d", args.port)
+    server = ThreadingHTTPServer((args.host, args.port), InvokeHandler)
+    logger.info("Local sync Lambda listening on http://%s:%d", args.host, args.port)
     server.serve_forever()

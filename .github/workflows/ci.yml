@@ -22,7 +22,7 @@ jobs:
           python-version: "3.12"
       # No tests yet; add pytest here with the first test module.
       - name: Lint
-        run: pipx run ruff==0.17.1 check syncJob listingApi
+        run: pipx run ruff==0.17.1 check syncJob listingApi tests
       - name: Compile
         run: python -m compileall -q syncJob/src listingApi/app
 
@@ -38,6 +38,34 @@ jobs:
       - run: npm --prefix ui ci
       # Includes the TypeScript check (tsc -b).
       - run: npm --prefix ui run build
+
+  # The whole app in Docker Compose with a fake OLX, signed in through the dev Cognito pool.
+  # Still no AWS credentials: the public Cognito settings are in tests/e2e/dev-cognito.env, the
+  # secrets below are repository secrets (setup in tests/e2e/README.md).
+  # ubuntu-slim cannot run it: it has no Docker daemon.
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install pipenv
+      - name: End-to-end test
+        run: ./scripts/ci/e2e.sh
+        env:
+          E2E_USERNAME: ${{ secrets.E2E_USERNAME }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          SYNC_CLIENT_SECRET: ${{ secrets.SYNC_CLIENT_SECRET }}
+      # Screenshot and Playwright trace of a failed test.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results
+          path: tests/e2e/test-results
+          retention-days: 1
+          if-no-files-found: ignore
 
   terraform:
     runs-on: ubuntu-latest

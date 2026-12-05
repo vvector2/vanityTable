@@ -1,0 +1,6 @@
+# End-to-end test (tests/e2e): secrets, results.
+tests/e2e/.env
+tests/e2e/.venv/
+tests/e2e/test-results/
+__pycache__/
+.pytest_cache/
