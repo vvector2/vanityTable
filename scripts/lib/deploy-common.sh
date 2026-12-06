@@ -128,6 +128,15 @@ ensure_ecr_repositories() {
     return 0
   fi
   step "Creating the ECR repositories"
+  # A targeted plan fails while a moved block still has state to move ("Moved resource instances
+  # excluded by targeting"). Do the module "sync_job" -> "scan_pipeline" move (infra/main.tf) in the
+  # state first: it renames addresses only, the full apply then destroys the old resources as planned.
+  local addresses
+  addresses="$(tf state list)"
+  if grep -q '^module\.sync_job\.' <<<"$addresses" && ! grep -q '^module\.scan_pipeline\.' <<<"$addresses"; then
+    step "Moving module.sync_job to module.scan_pipeline in the state"
+    tf state mv module.sync_job module.scan_pipeline
+  fi
   local approve_flag=() tag_vars
   $1 && approve_flag=(-auto-approve)
   mapfile -t tag_vars < <(scan_tag_vars empty)
