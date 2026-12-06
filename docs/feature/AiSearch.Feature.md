@@ -1,6 +1,6 @@
 # Feature: AI Search (criteria from free text)
 
-Date: 2026-12-05 | Status: accepted; backend built (Listings API, Terraform, local and e2e stacks with a fake model), UI pending
+Date: 2026-12-06 | Status: done; backend (Listings API, Terraform, local and e2e stacks with a fake model) and UI built, covered by the e2e test
 
 ## 1. Goal
 

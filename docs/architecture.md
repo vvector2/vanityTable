@@ -10,7 +10,7 @@ Date: 2026-12-05 | Status: split into topic files (below); this file keeps the d
 | `awsArchitecture.md`                  | AWS components, how they interact, access scopes, IAM, sync rules, Terraform, environments, CI/CD, risks |
 | `schema.md`                           | DynamoDB tables, attributes, GSIs and access patterns                   |
 | `listingApiSwagger.json`              | OpenAPI spec of the Listings API, generated from the FastAPI app        |
-| `feature/`                            | Accepted feature specs: `mpv.md` (MVP), `SeachCriteria.Feature.md`, `AiSearch.Feature.md`, `llstingApi.md` (archived) |
+| `feature/`                            | Accepted feature specs: `mpv.md` (MVP), `SeachCriteria.Feature.md`, `AiSearch.Feature.md` (done), `llstingApi.md` (archived) |
 
 ## Decisions so far
 
@@ -22,7 +22,7 @@ Date: 2026-12-05 | Status: split into topic files (below); this file keeps the d
 | UI                     | Simple React app, mobile-friendly                                       |
 | Persistence            | DynamoDB, written only by the Listings API                              |
 | Searches               | A `Searches` table holds each search and its criteria; listings carry a `searchId` |
-| AI search              | Criteria from free text by Claude Haiku 5.5 (Anthropic API, prepaid credits, key in SSM), a daily token limit per user in a `Usage` table, one reference image per search in a private S3 bucket (`feature/AiSearch.Feature.md`). Backend built; UI pending |
+| AI search              | Criteria from free text by Claude Haiku 5.5 (Anthropic API, prepaid credits, key in SSM), a daily token limit per user in a `Usage` table, one reference image per search in a private S3 bucket (`feature/AiSearch.Feature.md`). Done (backend and UI) |
 | Access protection      | OAuth 2.0 with a Cognito user pool: one UI user (no self sign-up, code flow with PKCE), M2M clients (client credentials) for the sync job and for admin deletes. No API keys |
 | Entry point            | CloudFront serves the UI at `/` and forwards `/api/*` to the Listings API. Route 53 custom domain optional |
 | Infrastructure as code | Terraform, one root with modules `common`, `frontend`, `listing_api`, `sync_job` |
