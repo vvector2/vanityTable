@@ -10,7 +10,8 @@ locals {
 module "common" {
   source = "./modules/common"
 
-  name = var.name
+  name                = var.name
+  local_callback_urls = var.dev_callback_urls
 }
 
 module "listing_api" {
@@ -53,7 +54,6 @@ module "frontend" {
   cognito_user_pool_id  = module.common.cognito_user_pool_id
   listings_scope_prefix = module.common.listings_scope_prefix
   searches_scope_prefix = module.common.searches_scope_prefix
-  dev_callback_urls     = var.dev_callback_urls
 }
 
 module "sync_job" {

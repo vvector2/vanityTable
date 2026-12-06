@@ -103,7 +103,7 @@ try {
     # The UI signs in against the dev pool; .local files are not committed.
     @(
         "VITE_COGNITO_AUTHORITY=$($cognito.Issuer)"
-        "VITE_COGNITO_CLIENT_ID=$($cognito.UiClientId)"
+        "VITE_COGNITO_CLIENT_ID=$($cognito.LocalUiClientId)"
         "VITE_COGNITO_DOMAIN=$($cognito.DomainUrl)"
     ) | Set-Content -Encoding ascii "$root\ui\.env.development.local"
 

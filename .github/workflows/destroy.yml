@@ -1,5 +1,7 @@
-# "Run workflow" button: destroys one whole environment with scripts/ci/nuke-env.sh. Deletes the Listings table with every decision and the Cognito user
-# pool with the UI user. The state bucket is kept, so the next deploy rebuilds the environment.
+# "Run workflow" button: destroys one environment with scripts/ci/nuke-env.sh. Deletes the Listings table with every decision, the other
+# tables, Lightsail, the sync Lambda, CloudFront and the buckets. By default the Cognito user pool, its users and the sync, admin and local
+# app clients are kept, so a redeploy needs no new users or secrets; hard_delete removes them too. The state bucket is kept, so the next
+# deploy rebuilds the environment.
 # Start it from master: the job runs in the GitHub environment, which allows only master.
 name: Destroy environment
 
@@ -15,6 +17,10 @@ on:
         description: Type the environment name again to confirm
         type: string
         required: true
+      hard_delete:
+        description: Hard delete, also delete the Cognito user pool, its users and app clients
+        type: boolean
+        default: false
 
 permissions:
   id-token: write
@@ -26,7 +32,7 @@ env:
 
 jobs:
   destroy:
-    name: Destroy (${{ inputs.environment }})
+    name: Destroy (${{ inputs.environment }}, ${{ inputs.hard_delete && 'hard' || 'soft' }})
     if: inputs.confirm == inputs.environment
     runs-on: ubuntu-latest
     # Required reviewers on this environment make the job wait for approval.
@@ -53,4 +59,9 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Destroy
-        run: ./scripts/ci/nuke-env.sh --env "${{ inputs.environment }}" --yes
+        env:
+          HARD_DELETE: ${{ inputs.hard_delete }}
+        run: |
+          args=(--env "${{ inputs.environment }}" --yes)
+          if [[ "$HARD_DELETE" == true ]]; then args+=(--hard); fi
+          ./scripts/ci/nuke-env.sh "${args[@]}"

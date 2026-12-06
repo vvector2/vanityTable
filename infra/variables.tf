@@ -40,7 +40,7 @@ variable "custom_domain" {
 }
 
 variable "dev_callback_urls" {
-  description = "Extra Cognito sign-in callback URLs for local development, e.g. [\"http://localhost:5173/\"]. Empty: sign-in returns only to the UI URL."
+  description = "Callback URLs of the local UI client (modules/common) for local development, e.g. [\"http://localhost:5173/\"]. Empty: no local client."
   type        = list(string)
   default     = []
 }

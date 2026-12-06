@@ -77,3 +77,8 @@ output "search_images_bucket" {
 output "search_images_bucket_arn" {
   value = aws_s3_bucket.search_images.arn
 }
+
+output "cognito_local_client_id" {
+  description = "Sign-in client for the UI run on localhost; null when local_callback_urls is empty."
+  value       = one(aws_cognito_user_pool_client.local[*].id)
+}

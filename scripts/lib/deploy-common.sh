@@ -214,18 +214,63 @@ state_attr() {
 # True when the environment's Terraform state lists no resources.
 state_empty() { [[ -z "$(tf state list)" ]]; }
 
-# Writes infra/tfplan that destroys everything in the state.
+# State addresses a soft destroy keeps: the user pool (with its users), its domain and resource
+# servers, the sync, admin and local app clients and the SSM parameters with their secrets. Keeping
+# the clients keeps their IDs and secrets, so tests/e2e/dev-cognito.env and the SYNC_CLIENT_SECRET
+# GitHub secret stay valid. The deployed UI client (modules/frontend) is not kept: its callback URL
+# is the CloudFront address, so it goes with CloudFront and the next deploy creates it again.
+keep_on_soft_destroy='^module\.common\.(aws_cognito_[a-z_]+\.[a-z_]+(\[[0-9]+\])?|random_id\.cognito_domain|aws_ssm_parameter\.admin_client_secret)$|^module\.sync_job\.(aws_cognito_user_pool_client\.sync|aws_ssm_parameter\.sync_client_secret)$'
+
+# tf_plan_destroy <hard: true|false>
+# Writes infra/tfplan. Hard destroys everything in the state. Soft destroys every resource except
+# keep_on_soft_destroy, by targeting the rest; Terraform also destroys whatever depends on a target,
+# so the plan is checked afterwards. Sets destroy_count to the number of resources it removes.
 tf_plan_destroy() {
+  local hard="$1" targets=() address
   # Destroy ignores the image tags, but the variables have no default.
-  step "Terraform destroy plan ($env)"
-  tf plan -destroy -input=false -out=tfplan -var-file="$var_file" -var api_image_tag= -var sync_image_tag=
+  local vars=(-var-file="$var_file" -var api_image_tag= -var sync_image_tag=)
+  if $hard; then
+    step "Terraform destroy plan ($env, hard: everything, Cognito included)"
+    tf plan -destroy -input=false -out=tfplan "${vars[@]}"
+  else
+    step "Terraform destroy plan ($env, soft: keeps Cognito and its users)"
+    while IFS= read -r address; do
+      # Data sources are read, not destroyed.
+      [[ "$address" == data.* || "$address" == *.data.* ]] && continue
+      [[ "$address" =~ $keep_on_soft_destroy ]] && continue
+      targets+=("-target=$address")
+    done < <(tf state list)
+    if [[ ${#targets[@]} -eq 0 ]]; then
+      destroy_count=0
+      return 0
+    fi
+    tf plan -destroy -input=false -out=tfplan "${vars[@]}" "${targets[@]}"
+  fi
+
+  local destroyed
+  destroyed="$(tf show -no-color tfplan | sed -n 's/^  # \(.*\) will be destroyed$/\1/p')"
+  destroy_count="$(grep -c . <<<"$destroyed" || true)"
+  if ! $hard; then
+    local kept
+    kept="$(grep -E "$keep_on_soft_destroy" <<<"$destroyed" || true)"
+    if [[ -n "$kept" ]]; then
+      echo "The soft destroy plan would also remove resources it must keep:" >&2
+      echo "$kept" >&2
+      echo "Something kept now depends on a removed resource. Nothing was removed." >&2
+      rm -f "$plan"
+      exit 1
+    fi
+  fi
 }
 
+# tf_destroy <hard: true|false>
 # Applies the destroy plan from tf_plan_destroy. The Listings and Searches tables and the user pool
 # are protected against deletion (modules/common), so Terraform cannot remove them until the
 # protection is off. Done with the AWS CLI so the Terraform code keeps the protection for every
-# other apply. A table added with deletion_protection_enabled must be listed here too.
+# other apply. A table added with deletion_protection_enabled must be listed here too. The user
+# pool keeps its protection in a soft destroy.
 tf_destroy() {
+  local hard="$1"
   step "Turning off deletion protection"
   local resource table pool
   for resource in listings searches; do
@@ -238,7 +283,7 @@ tf_destroy() {
     fi
   done
   pool="$(state_attr module.common.aws_cognito_user_pool.main id)"
-  if [[ -n "$pool" ]]; then
+  if $hard && [[ -n "$pool" ]]; then
     # update-user-pool resets every setting it is not given; harmless here, the pool is deleted next.
     aws cognito-idp update-user-pool --region "$region" --user-pool-id "$pool" \
       --deletion-protection INACTIVE

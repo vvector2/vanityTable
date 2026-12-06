@@ -138,7 +138,7 @@ One root module (`infra/`), see `infra/README.md`.
 
 | Module        | Resources                                                                                          |
 | ------------- | -------------------------------------------------------------------------------------------------- |
-| `common`      | DynamoDB tables (`Usage` included), search images bucket, Cognito user pool, domain, `listings` and `searches` resource servers, admin M2M client and its SSM secret |
+| `common`      | DynamoDB tables (`Usage` included), search images bucket, Cognito user pool, domain, `listings` and `searches` resource servers, admin M2M client and its SSM secret, local UI client (localhost callbacks, dev only) |
 | `frontend`    | S3 bucket, CloudFront (OAC, `/api/*` behavior, prefix-stripping function), optional ACM + Route 53, Cognito UI client |
 | `listing_api` | ECR repository, Lightsail container service and deployment, IAM user and its keys                  |
 | `sync_job`    | ECR repository, Lambda, log group, EventBridge rule, Cognito M2M client, SSM secret                |
@@ -165,7 +165,7 @@ GitHub Actions (`.github/workflows/`), AWS access over OIDC.
 - **Manual:** deploy any ref to `dev` or `prod`; destroy either, after approval.
 - **Every deploy:** the plan job builds and pushes the images and plans; the apply job waits for approval on the GitHub environment, applies that plan and uploads the UI.
 
-Scripts: `scripts/local/` for your machine (`deploy.sh --env <env>`, `launch.ps1`, `quick-sync.ps1`, `e2e.ps1`), `scripts/ci/` for GitHub Actions (`plan.sh`, `apply.sh`, `e2e.sh`, `nuke-env.sh`), `scripts/lib/deploy-common.sh` shared by both.
+Scripts: `scripts/local/` for your machine (`deploy.sh --env <env>`, `launch.ps1`, `quick-sync.ps1`, `e2e.ps1`), `scripts/ci/` for GitHub Actions (`plan.sh`, `apply.sh`, `e2e.sh`, `nuke-env.sh`), `scripts/lib/deploy-common.sh` shared by both. `nuke-env.sh` (the destroy workflow) keeps Cognito by default: the user pool and its users, the domain, the sync, admin and local clients and their secrets, so a redeploy needs no new users or secrets. `--hard` (workflow input `hard_delete`) removes everything.
 
 ## Risks
 
