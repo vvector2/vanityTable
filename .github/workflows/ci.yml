@@ -63,6 +63,9 @@ jobs:
   # secrets below are repository secrets (setup in tests/e2e/README.md).
   # ubuntu-slim cannot run it: it has no Docker daemon.
   e2e:
+    # Off for now: sign-in to the dev Cognito pool fails (invalid_request) and the scan pipeline's
+    # machine client needs listings/read from a dev deploy. Remove this line to turn it back on.
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
