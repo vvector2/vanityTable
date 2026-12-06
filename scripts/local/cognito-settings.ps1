@@ -36,7 +36,8 @@ function Get-CognitoSettings([ValidateSet("dev", "prod")][string]$Env = "dev") {
         DomainUrl                  = Value "cognito_domain_url"
         TokenUrl                   = Value "cognito_token_url"
         ScopePrefix                = Value "listings_scope_prefix"
-        UiClientId                 = Value "cognito_ui_client_id"
+        # The local client: the deployed UI client accepts only the CloudFront address as callback.
+        LocalUiClientId            = Value "cognito_local_client_id"
         SyncClientId               = Value "sync_cognito_client_id"
         SyncClientSecretParameter  = Value "sync_cognito_client_secret_parameter"
         AdminClientId              = Optional "cognito_admin_client_id"

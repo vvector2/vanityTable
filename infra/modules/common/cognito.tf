@@ -113,3 +113,39 @@ resource "aws_ssm_parameter" "admin_client_secret" {
   type  = "SecureString"
   value = aws_cognito_user_pool_client.admin.client_secret
 }
+
+# Sign-in client for the UI run on localhost (launch.ps1, the end-to-end test): same flow and scopes
+# as the deployed UI client (modules/frontend), but only localhost callback URLs. It does not depend
+# on CloudFront, so the default destroy (scripts/ci/nuke-env.sh without --hard) keeps it and its ID.
+resource "aws_cognito_user_pool_client" "local" {
+  count        = length(var.local_callback_urls) > 0 ? 1 : 0
+  name         = "${var.name}-ui-local"
+  user_pool_id = aws_cognito_user_pool.main.id
+
+  generate_secret                      = false
+  allowed_oauth_flows_user_pool_client = true
+  allowed_oauth_flows                  = ["code"]
+  allowed_oauth_scopes = [
+    "openid",
+    "email",
+    "${aws_cognito_resource_server.listings.identifier}/read",
+    "${aws_cognito_resource_server.listings.identifier}/decide",
+    "${aws_cognito_resource_server.searches.identifier}/read",
+    "${aws_cognito_resource_server.searches.identifier}/write",
+  ]
+  supported_identity_providers  = ["COGNITO"]
+  callback_urls                 = var.local_callback_urls
+  logout_urls                   = var.local_callback_urls
+  explicit_auth_flows           = ["ALLOW_REFRESH_TOKEN_AUTH"]
+  prevent_user_existence_errors = "ENABLED"
+
+  access_token_validity  = 60
+  id_token_validity      = 60
+  refresh_token_validity = 30
+
+  token_validity_units {
+    access_token  = "minutes"
+    id_token      = "minutes"
+    refresh_token = "days"
+  }
+}

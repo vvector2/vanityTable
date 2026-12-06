@@ -1,11 +1,14 @@
 locals {
   url = local.custom_domain ? "https://${var.custom_domain.name}" : "https://${aws_cloudfront_distribution.ui.domain_name}"
   # Cognito matches callback URLs exactly, including the trailing slash.
-  app_urls = concat(["${local.url}/"], var.dev_callback_urls)
+  app_urls = ["${local.url}/"]
 }
 
 # Sign-in client for the UI: authorization code flow with PKCE and no client secret,
-# since a browser cannot keep one.
+# since a browser cannot keep one. Its callback URL is the CloudFront address, so the default
+# destroy removes it with CloudFront and the next deploy creates it again under a new ID (the UI
+# build reads the ID from the Terraform output). Localhost sign-in uses the local client in
+# modules/common, which survives that destroy.
 resource "aws_cognito_user_pool_client" "ui" {
   name         = "${var.name}-ui"
   user_pool_id = var.cognito_user_pool_id

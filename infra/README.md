@@ -85,9 +85,9 @@ Each account has its own OIDC provider and one role, `github-actions-<env>`, bot
 AWS_PROFILE=<dev profile> ./scripts/ci/nuke-env.sh --env dev
 ```
 
-Destroys everything in the state, including the Listings table (all decisions), the Searches table and the Cognito user pool. It turns off their deletion protection with the AWS CLI first, and asks you to type the environment name unless you pass `--yes`. Like the deploy scripts, it stops unless you are signed in to that environment's account. The state bucket is kept.
+Destroys the environment, including the Listings table (all decisions), the Searches and ScanJobs tables, Lightsail, the sync Lambda, CloudFront and the buckets. By default it keeps Cognito: the user pool with its users, the domain, the sync, admin and local app clients and their SSM secrets, so a redeploy needs no new users, no new `SYNC_CLIENT_SECRET` and no change to `tests/e2e/dev-cognito.env`. Only the deployed UI client is created again (its callback URL is the CloudFront address); the UI build picks up its new ID. Add `--hard` to remove the user pool and its clients too. It turns off the deletion protection of the tables (and, with `--hard`, the user pool) with the AWS CLI first, and asks you to type the environment name unless you pass `--yes`. Like the deploy scripts, it stops unless you are signed in to that environment's account. The state bucket is kept.
 
-From GitHub: Actions → **Destroy environment** → Run workflow (from `master`), pick the environment and type its name again. The job waits for approval on the GitHub environment, then runs `scripts/ci/nuke-env.sh --env <env> --yes` as `github-actions-<env>`. It shares the deploy queue, so it never runs alongside a deploy.
+From GitHub: Actions → **Destroy environment** → Run workflow (from `master`), pick the environment, type its name again and tick **hard_delete** only to remove Cognito too. The job waits for approval on the GitHub environment, then runs `scripts/ci/nuke-env.sh --env <env> --yes` (plus `--hard`) as `github-actions-<env>`. It shares the deploy queue, so it never runs alongside a deploy.
 
 Every push to `master` deploys `dev` again (after CI passes). To keep `dev` removed, set the repository variable `DEV_AUTO_DEPLOY` to `false` (Settings → Secrets and variables → Actions → Variables); delete it or set it to `true` to resume. `deploy-manual.yml` still deploys `dev` on demand.
 
@@ -96,4 +96,4 @@ Every push to `master` deploys `dev` again (after CI passes). To keep `dev` remo
 - The state holds secrets (the Lightsail IAM user's access key, the Cognito client secrets). Keep the state bucket private.
 - The UI calls the API on its own origin at `/api/*`; a CloudFront function strips the `/api` prefix.
 - All API calls use Cognito access tokens: the UI signs in (code flow with PKCE), the sync job and the admin client use client credentials. `scripts/local/admin-token.ps1 -Env <env>` prints an admin token for `DELETE /listings/{id}`; it reads the admin client secret from SSM (`cognito_admin_client_secret_parameter`), not from a Terraform output.
-- Local sign-in (`launch.cmd`): `dev_callback_urls` in `environments/dev.tfvars` allows `http://localhost:5173/`.
+- Local sign-in (`launch.cmd`, the end-to-end test): `dev_callback_urls` in `environments/dev.tfvars` creates a separate local UI client (`cognito_local_client_id`) that allows `http://localhost:5173/`. The deployed UI client accepts only the UI URL.

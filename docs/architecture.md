@@ -140,7 +140,7 @@ Access: Cognito access tokens (`Authorization: Bearer`), validated by the API. S
 
 | Module        | Resources                                                                                          |
 | ------------- | -------------------------------------------------------------------------------------------------- |
-| `common`      | DynamoDB `Listings` table and GSI, `Searches` table, Cognito user pool, domain and `listings` resource server, admin M2M client and its SSM secret |
+| `common`      | DynamoDB `Listings` table and GSI, `Searches` table, Cognito user pool, domain and `listings` resource server, admin M2M client and its SSM secret, local UI client (localhost callbacks, dev only) |
 | `frontend`    | S3 bucket, CloudFront (OAC, `/api/*` behavior, prefix-stripping function), optional ACM + Route 53, Cognito UI client |
 | `listing_api` | ECR repository, Lightsail container service and deployment, IAM user for DynamoDB, API keys        |
 | `sync_job`    | ECR repository, Lambda (container image), EventBridge rule, Cognito M2M client, SSM secret |
@@ -149,7 +149,7 @@ Access: Cognito access tokens (`Authorization: Bearer`), validated by the API. S
 - CI access is outside Terraform: in each account the GitHub OIDC provider and the role `github-actions-<env>` are created by hand.
 - Terraform does not build code. Scripts in `scripts/` do, split by where they run:
   - `local/` (your machine, interactive): `deploy.sh --env <env>` builds and pushes both images, plans, asks and applies, then uploads the UI. `build-*-image.ps1` and `deploy-ui.ps1` do single steps; `launch.ps1` and `quick-sync.ps1` run the app locally. `e2e.ps1` runs the end-to-end test (`tests/e2e/`): the app in Docker Compose with a fake OLX serving fixture pages, Cognito from `dev`, a pytest + Playwright browser test against it. It needs no AWS credentials: the public dev Cognito settings are committed in `tests/e2e/dev-cognito.env`, and its only inputs are a dev pool user and the dev sync client secret.
-  - `ci/` (GitHub Actions, never prompt): `plan.sh` and `apply.sh`, one per deploy job; `e2e.sh` runs the end-to-end test in the pull request checks; `nuke-env.sh` removes an environment, from the manual destroy workflow (with `--yes`) or from your machine.
+  - `ci/` (GitHub Actions, never prompt): `plan.sh` and `apply.sh`, one per deploy job; `e2e.sh` runs the end-to-end test in the pull request checks; `nuke-env.sh` removes an environment, from the manual destroy workflow (with `--yes`) or from your machine. By default it keeps Cognito (user pool and users, domain, the sync, admin and local clients and their secrets) so a redeploy needs no new users or secrets; `--hard` (workflow input `hard_delete`) removes everything.
   - `lib/deploy-common.sh`: the deploy steps both use, so a local and a CI deploy do the same.
 - CI/CD (`.github/workflows/`, setup in `infra/README.md`):
   - Pull requests: Python lint, UI build, `terraform fmt` and `validate`, and the end-to-end test (`scripts/ci/e2e.sh` on `ubuntu-24.04`). Still no AWS access: the end-to-end test signs in to the `dev` Cognito pool with a CI test user and gives the sync job the `dev` sync client secret, all three from repository secrets (`E2E_USERNAME`, `E2E_PASSWORD`, `SYNC_CLIENT_SECRET`). The CI user is a second, test-only user of the `dev` pool; the product still has one user. If Terraform recreates the sync client, update the secret.

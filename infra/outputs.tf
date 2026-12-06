@@ -16,6 +16,11 @@ output "cognito_ui_client_id" {
   value = module.frontend.cognito_client_id
 }
 
+output "cognito_local_client_id" {
+  description = "Sign-in client for the UI on localhost (launch.ps1, tests/e2e UI_CLIENT_ID); null without dev_callback_urls."
+  value       = module.common.cognito_local_client_id
+}
+
 output "cognito_domain_url" {
   value = module.common.cognito_domain_url
 }
