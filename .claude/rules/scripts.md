@@ -7,7 +7,7 @@ Thin `.cmd` wrappers that run the PowerShell scripts in `scripts/local/` with `-
 | Shortcut                          | Runs                                  | What it does                                                        |
 | --------------------------------- | ------------------------------------- | ------------------------------------------------------------------- |
 | `scripts\win\launch.cmd`          | `scripts/local/launch.ps1`            | Runs the app locally (LocalStack, Listings API, UI on port 5173). Also the `launch` entry in `.claude/launch.json` |
-| `scripts\win\quickSync.cmd`       | `scripts/local/quick-sync.ps1`        | Syncs OLX pages into the running local app (`-Pages 3`, `-JobId`, `-SearchId`) |
+| `scripts\win\quickSync.cmd`       | `scripts/local/quick-sync.ps1`        | Starts a scan of one search in the running local app (`-SearchId`, `-Pages 3`, `-JobId`) |
 | `scripts\win\cleanLocalDb.cmd`    | `scripts/local/clean-local-db.ps1`    | Empties all local DynamoDB tables (needs the app running). Destructive for local data: ask first |
 | `scripts\win\e2e.cmd`             | `scripts/local/e2e.ps1`               | End-to-end test in Docker Compose (`--headed`, `-KeepRunning`). Stop `launch` first, same ports |
 

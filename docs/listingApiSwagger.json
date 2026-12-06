@@ -468,7 +468,7 @@
     "/scan-job": {
       "post": {
         "summary": "Start Scan Job",
-        "description": "Starts a scan of one search. While any scan is active it is returned instead (200), so OLX\nsees one run at a time.",
+        "description": "Starts a scan of one search. While a scan of the same search is active it is returned\ninstead (200).",
         "operationId": "start_scan_job_scan_job_post",
         "parameters": [
           {
@@ -735,6 +735,102 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ReportScanJobRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanJobDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SCAN_JOB_FINISHED: the job already succeeded or failed"
+          },
+          "400": {
+            "description": "Invalid parameters or body (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Token lacks the scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cognito": []
+          }
+        ]
+      }
+    },
+    "/scan-job/{job_id}/pages": {
+      "post": {
+        "summary": "Record Scan Page",
+        "description": "Records one results page as done or failed and returns the job with its progress.",
+        "operationId": "record_scan_page_scan_job__job_id__pages_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordPageRequest"
               }
             }
           }
@@ -1725,10 +1821,62 @@
         ],
         "title": "LocationDto"
       },
+      "PageOutcome": {
+        "type": "string",
+        "enum": [
+          "done",
+          "failed"
+        ],
+        "title": "PageOutcome"
+      },
+      "RecordPageRequest": {
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/PageOutcome"
+          },
+          "matched": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Matched",
+            "default": 0
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page",
+          "outcome"
+        ],
+        "title": "RecordPageRequest",
+        "description": "Sent by JobOrchestrator for each results page. Recording a page again changes nothing."
+      },
       "ReportScanJobRequest": {
         "properties": {
           "status": {
-            "$ref": "#/components/schemas/ScanJobStatus"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanJobStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "error": {
             "anyOf": [
@@ -1754,14 +1902,33 @@
               }
             ],
             "title": "Searchid"
+          },
+          "totalPages": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totalpages"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanStep"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
-        "required": [
-          "status"
-        ],
         "title": "ReportScanJobRequest",
-        "description": "Sent by the sync job when a run starts and when it ends. `created` is set only by the API."
+        "description": "Sent by JobOrchestrator: a status, a saga step and/or the page count. `created` is set only\nby the API. A finished job is not changed (409 SCAN_JOB_FINISHED)."
       },
       "ScanJobDto": {
         "properties": {
@@ -1808,6 +1975,42 @@
               }
             ],
             "title": "Error"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanStep"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totalPages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totalpages"
+          },
+          "pagesDone": {
+            "type": "integer",
+            "title": "Pagesdone",
+            "default": 0
+          },
+          "pagesFailed": {
+            "type": "integer",
+            "title": "Pagesfailed",
+            "default": 0
+          },
+          "matchedCount": {
+            "type": "integer",
+            "title": "Matchedcount",
+            "default": 0
           }
         },
         "type": "object",
@@ -1817,7 +2020,7 @@
           "createdAt"
         ],
         "title": "ScanJobDto",
-        "description": "A sync run. `created` or `running` for longer than 15 minutes is reported as `failed`."
+        "description": "A scan of one search. `created` or `running` for longer than 15 minutes is reported as `failed`."
       },
       "ScanJobStatus": {
         "type": "string",
@@ -1828,6 +2031,15 @@
           "failed"
         ],
         "title": "ScanJobStatus"
+      },
+      "ScanStep": {
+        "type": "string",
+        "enum": [
+          "analyzing",
+          "scraping",
+          "done"
+        ],
+        "title": "ScanStep"
       },
       "SearchChatRequest": {
         "properties": {

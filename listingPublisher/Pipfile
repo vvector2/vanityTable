@@ -1,0 +1,16 @@
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
+[packages]
+sync-common = {path = "../syncCommon", editable = true}
+pybreaker = ">=1.4,<2"
+tenacity = ">=9,<10"
+
+[dev-packages]
+boto3 = "*"
+pytest = "*"
+
+[requires]
+python_version = "3.12"

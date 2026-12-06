@@ -38,6 +38,6 @@ pipenv run pytest -v "$@" || status=$?
 if [[ $status -ne 0 ]]; then
   echo "==> Test failed. Container logs (last 80 lines each):"
   cd "$root"
-  "${compose[@]}" logs --no-color --tail 80 sync-job listing-api fake-olx || true
+  "${compose[@]}" logs --no-color --tail 80 job-orchestrator olx-scraper listing-publisher listing-api fake-olx || true
 fi
 exit "$status"

@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sync-common"
+version = "0.1.0"
+description = "Code shared by the scan pipeline Lambdas: queue messages, SQS helpers, Listings API client"
+requires-python = ">=3.12"
+dependencies = [
+    "pybreaker>=1.4,<2",
+    "tenacity>=9,<10",
+]
+
+[tool.setuptools]
+packages = ["sync_common"]

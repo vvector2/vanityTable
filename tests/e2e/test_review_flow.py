@@ -2,8 +2,9 @@
 decisions persist.
 
 Every step checks the UI and, where it changes data, the LocalStack tables and bucket behind the API.
-The fake OLX serves the three ads in fake_olx/fixtures/ads.json; the test does not depend on
-the order in which they are shown. The AI search model is the API's fake (AI_PROVIDER=fake in
+The fake OLX serves the three ads in fake_olx/fixtures/ads.json, one per results page, so the scan
+fans out into three pages scraped in parallel (docs/feature/SyncScaling.Feature.md); the test does
+not depend on the order in which they are shown. The AI search model is the API's fake (AI_PROVIDER=fake in
 docker-compose.yml): it always proposes the keyword "toaletka" and takes the last amount in the
 messages as the maximum price, so Anthropic is never called.
 
@@ -20,6 +21,8 @@ from playwright.sync_api import Locator, Page, expect
 from conftest import API_URL, LocalDb, LocalS3, access_token, fake_olx_requests, sign_in, step
 
 SCAN_TIMEOUT_MS = 90_000
+# Every results page loaded exactly once: page 1 by the entry analysis, 2 and 3 by the fan-out.
+SCANNED_PAGES = {"/oferty/q-toaletka/": 1, "/oferty/q-toaletka/?page=2": 1, "/oferty/q-toaletka/?page=3": 1}
 # A 2 x 2 PNG as the search's reference image.
 REFERENCE_PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DwHwyBNAMDAwMDAwBMvgX7mv3dmwAAAABJRU5ErkJggg=="
@@ -130,7 +133,8 @@ def test_review_flow(
         assert {item["status"] for item in listings} == {"new"}
         jobs = db.scan_jobs_of(search_id)
         assert [job["status"] for job in jobs] == ["succeeded"], jobs
-        assert fake_olx_requests() == {"/oferty/q-toaletka/": 1}
+        assert int(jobs[0]["totalPages"]) == 3, jobs
+        assert fake_olx_requests() == SCANNED_PAGES
 
     with step("4. User accepts one listing and rejects another"):
         accepted = review_title(page)
@@ -170,4 +174,4 @@ def test_review_flow(
         expect_tab_titles(page, "Zaakceptowane", [accepted])
         expect_tab_titles(page, "Odrzucone", [rejected])
         # Opening the search again must not scan OLX.
-        assert fake_olx_requests() == {"/oferty/q-toaletka/": 1}
+        assert fake_olx_requests() == SCANNED_PAGES

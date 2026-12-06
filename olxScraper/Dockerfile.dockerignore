@@ -1,0 +1,7 @@
+# The build context is the repository root; send only what the image copies.
+*
+!olxScraper/requirements-lambda.txt
+!olxScraper/lambda-entrypoint.sh
+!olxScraper/src/
+!syncCommon/sync_common/
+**/__pycache__/

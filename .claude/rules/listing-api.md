@@ -17,7 +17,7 @@ A request goes endpoint -> handler -> infra. Handlers and infra work with `app/c
 | `dto/`          | Request and response bodies only (camelCase JSON, validation)                           |
 | `api_layer/`    | Token checks, error type and handlers, dependency wiring, OpenAPI shape                 |
 | `infra/db/`     | Everything about the database: one DynamoDB repository per table (`<table>_repository.py`) |
-| `infra/aws/`    | Every other AWS service, one subfolder or module per service: `s3/` (image store), `scan_trigger.py` (Lambda invoke) |
+| `infra/aws/`    | Every other AWS service, one subfolder or module per service: `s3/` (image store), `scan_trigger.py` (SQS message to the scan orchestrator) |
 | `infra/ai/`     | Everything about the model: the `CriteriaModel` contract, the Anthropic client, the fake |
 | `services/`     | Everything else that is not a domain rule or an external system: settings, image processing |
 

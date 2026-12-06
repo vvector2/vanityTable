@@ -26,7 +26,7 @@ resource "aws_lightsail_container_service_deployment_version" "api" {
       AWS_SECRET_ACCESS_KEY = aws_iam_access_key.api.secret
       SCAN_JOBS_TABLE_NAME  = var.scan_jobs_table_name
       SEARCHES_TABLE_NAME   = var.searches_table_name
-      SCAN_FUNCTION_NAME    = var.sync_function_name
+      SCAN_QUEUE_URL        = var.scan_queue_url
       USAGE_TABLE_NAME      = var.usage_table_name
       IMAGES_BUCKET         = var.search_images_bucket
       # AI search with Claude; the key is read from SSM on the first chat call.

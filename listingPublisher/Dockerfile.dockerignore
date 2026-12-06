@@ -1,0 +1,6 @@
+# The build context is the repository root; send only what the image copies.
+*
+!listingPublisher/requirements-lambda.txt
+!listingPublisher/src/
+!syncCommon/sync_common/
+**/__pycache__/

@@ -1,11 +1,16 @@
 ---
 paths:
-  - "syncJob/**/*.py"
+  - "syncCommon/**/*.py"
+  - "jobOrchestrator/**/*.py"
+  - "olxScraper/**/*.py"
+  - "listingPublisher/**/*.py"
 ---
 
 # Python backend (Lambda)
 
-- Keep handlers thin: parse the event, call plain functions, return. Business logic must be testable without AWS.
+- Keep handlers thin: parse the SQS event (`sync_common.queues.handle_sqs_event`), call a plain class built with its dependencies, return the partial batch response. Business logic must be testable without AWS.
+- Shared code (messages, SQS, Listings API client) lives in `syncCommon/`; a message shape changes there only, for producer and consumer at once.
+- Handlers are idempotent: SQS delivers at least once. Saga state goes through the Listings API, never Lambda memory.
 - Read the fuzzy threshold, exceptions list and search settings from SSM at runtime. Never hard-code them.
 - Sync must be safe on failure:
   - a known listing's `status` and decision are never overwritten by sync

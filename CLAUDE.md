@@ -5,11 +5,14 @@ Private app that watches OLX for retro/vintage vanity tables ("toaletka"), filte
 - Requirements: @docs/feature/mpv.md
 - Architecture: @docs/architecture.md (index), @docs/domain.md, @docs/awsArchitecture.md; tables in `docs/schema.md`, API in `docs/listingApiSwagger.json`
 
-Stack: Python sync job on Lambda (container image, EventBridge), Listings API on FastAPI in an always-on Lightsail container (accepted cost, see `docs/awsArchitecture.md`), DynamoDB, Cognito, SSM Parameter Store, React (S3 + CloudFront), Terraform. Region `eu-central-1`.
+Stack: Python scan pipeline on Lambda (three container images connected by SQS), Listings API on FastAPI in an always-on Lightsail container (accepted cost, see `docs/awsArchitecture.md`), DynamoDB, Cognito, SSM Parameter Store, React (S3 + CloudFront), Terraform. Region `eu-central-1`.
 
 Repository layout:
 
-- `syncJob/` sync Lambda and the OLX source adapter
+- `jobOrchestrator/` JobOrchestrator Lambda, the scan saga's orchestrator (`docs/feature/SyncScaling.Feature.md`)
+- `olxScraper/` OlxScraper Lambda and the OLX source adapter (one results page per message)
+- `listingPublisher/` ListingPublisher Lambda, writes found listings through the Listings API
+- `syncCommon/` package shared by the three: queue messages, SQS helpers, Listings API client, local SQS worker
 - `listingApi/` Listings API (FastAPI), see `docs/listingApiSwagger.json`
 - `ui/` React app
 - `infra/` Terraform root module with child modules (`infra/README.md`)

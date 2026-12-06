@@ -7,7 +7,7 @@ One Terraform root module, deployed as two environments, `dev` and `prod`. Desig
 | `modules/common`      | DynamoDB `Listings` table, Cognito user pool, its domain and the `listings` resource server   |
 | `modules/frontend`    | UI bucket, CloudFront (`/` to S3, `/api/*` to the Listings API), optional ACM + Route 53, Cognito UI client |
 | `modules/listing_api` | ECR repository, Lightsail container service and deployment, DynamoDB IAM user, API keys       |
-| `modules/sync_job`    | ECR repository, sync Lambda, 30-minute EventBridge rule, Cognito M2M client |
+| `modules/scan_pipeline` | Scan pipeline: SQS queues with DLQs, and per Lambda (JobOrchestrator, OlxScraper, ListingPublisher) an ECR repository, role, log group, function and event source mapping; the Cognito M2M client they share (`docs/feature/SyncScaling.Feature.md`) |
 
 CI access (the GitHub OIDC provider and the `github-actions-<env>` role) is created by hand in each account, outside Terraform; see CI/CD below.
 
@@ -27,7 +27,7 @@ Each environment is its own AWS account in the organization: `dev` is 0907001034
 
 | File                                   | Holds                                                                  |
 | -------------------------------------- | ---------------------------------------------------------------------- |
-| `environments/<env>.tfvars`            | Tracked, non-secret settings: `aws_account_id`, `name` prefix, OLX query, schedule, domain |
+| `environments/<env>.tfvars`            | Tracked, non-secret settings: `aws_account_id`, `name` prefix, scan pipeline settings (`scraper_concurrency`, `max_pages`), log retention, domain |
 | `environments/<env>.s3.tfbackend`      | State bucket (one per account, created by hand) and key                |
 
 Both providers set `allowed_account_ids = [var.aws_account_id]`, so Terraform stops when the credentials belong to the other environment's account; the deploy scripts check the same before they build anything. The stack that existed before the split is `dev` (state in `terraform-state-s3-vt-dev`); `prod` starts empty. Both use the `toaletka` prefix, since the accounts keep them apart. There is no `terraform.tfvars`: it would apply to both environments, and the deploy scripts refuse to run while one exists. Image tags are not stored anywhere; the deploy scripts build new ones or, with `--skip-images`, reads the running ones from AWS.
@@ -43,7 +43,7 @@ AWS_PROFILE=<prod profile> ./scripts/local/deploy.sh --env prod
 
 Each account's state bucket is created by hand before its first run, named as in `environments/<env>.s3.tfbackend` (versioning on, public access blocked). `dev` has `terraform-state-s3-vt-dev`; `prod` still needs `terraform-state-s3-vt-prod`.
 
-It initializes `infra/` for that environment, builds and pushes both images, shows the plan, asks before applying, then deploys the UI and calls `/api/health`. The first run of an environment also creates its ECR repositories. The PowerShell scripts in `scripts/local/` (`build-*-image.ps1`, `deploy-ui.ps1`) read Terraform outputs, so they act on whichever environment `infra/` was last initialized for.
+It initializes `infra/` for that environment, builds and pushes the four images (Listings API, JobOrchestrator, OlxScraper, ListingPublisher; one tag for all), shows the plan, asks before applying, then deploys the UI and calls `/api/health`. The first run of an environment also creates its ECR repositories. The PowerShell scripts in `scripts/local/` (`build-*-image.ps1`, `deploy-ui.ps1`) read Terraform outputs, so they act on whichever environment `infra/` was last initialized for.
 
 Create the UI user by hand (no self sign-up), once per environment:
 
@@ -93,7 +93,7 @@ Each account has its own OIDC provider and one role, `github-actions-<env>`, bot
 AWS_PROFILE=<dev profile> ./scripts/ci/nuke-env.sh --env dev
 ```
 
-Destroys the environment, including the Listings table (all decisions), the Searches and ScanJobs tables, Lightsail, the sync Lambda, CloudFront and the buckets. By default it keeps Cognito: the user pool with its users, the domain, the sync, admin and local app clients and their SSM secrets, so a redeploy needs no new users, no new `SYNC_CLIENT_SECRET` and no change to `tests/e2e/dev-cognito.env`. Only the deployed UI client is created again (its callback URL is the CloudFront address); the UI build picks up its new ID. Add `--hard` to remove the user pool and its clients too. It turns off the deletion protection of the tables (and, with `--hard`, the user pool) with the AWS CLI first, and asks you to type the environment name unless you pass `--yes`. Like the deploy scripts, it stops unless you are signed in to that environment's account. The state bucket is kept.
+Destroys the environment, including the Listings table (all decisions), the Searches and ScanJobs tables, Lightsail, the scan pipeline Lambdas and queues, CloudFront and the buckets. By default it keeps Cognito: the user pool with its users, the domain, the sync, admin and local app clients and their SSM secrets, so a redeploy needs no new users, no new `SYNC_CLIENT_SECRET` and no change to `tests/e2e/dev-cognito.env`. Only the deployed UI client is created again (its callback URL is the CloudFront address); the UI build picks up its new ID. Add `--hard` to remove the user pool and its clients too. It turns off the deletion protection of the tables (and, with `--hard`, the user pool) with the AWS CLI first, and asks you to type the environment name unless you pass `--yes`. Like the deploy scripts, it stops unless you are signed in to that environment's account. The state bucket is kept.
 
 From GitHub: Actions → **Destroy environment** → Run workflow (from `master`), pick the environment, type its name again and tick **hard_delete** only to remove Cognito too. The job waits for approval on the GitHub environment, then runs `scripts/ci/nuke-env.sh --env <env> --yes` (plus `--hard`) as `github-actions-<env>`. It shares the deploy queue, so it never runs alongside a deploy.
 
@@ -103,5 +103,5 @@ Every push to `master` deploys `dev` again (after CI passes). To keep `dev` remo
 
 - The state holds secrets (the Lightsail IAM user's access key, the Cognito client secrets). Keep the state bucket private.
 - The UI calls the API on its own origin at `/api/*`; a CloudFront function strips the `/api` prefix.
-- All API calls use Cognito access tokens: the UI signs in (code flow with PKCE), the sync job and the admin client use client credentials. `scripts/local/admin-token.ps1 -Env <env>` prints an admin token for `DELETE /listings/{id}`; it reads the admin client secret from SSM (`cognito_admin_client_secret_parameter`), not from a Terraform output.
+- All API calls use Cognito access tokens: the UI signs in (code flow with PKCE), the scan pipeline Lambdas and the admin client use client credentials. `scripts/local/admin-token.ps1 -Env <env>` prints an admin token for `DELETE /listings/{id}`; it reads the admin client secret from SSM (`cognito_admin_client_secret_parameter`), not from a Terraform output.
 - Local sign-in (`launch.cmd`, the end-to-end test): `dev_callback_urls` in `environments/dev.tfvars` creates a separate local UI client (`cognito_local_client_id`) that allows `http://localhost:5173/`. The deployed UI client accepts only the UI URL.

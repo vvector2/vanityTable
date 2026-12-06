@@ -83,14 +83,37 @@ tf_check() {
 # Prints the tag of an image reference, or nothing for an empty or "None" answer.
 image_tag() { [[ "$1" == *:* ]] && echo "${1##*:}"; return 0; }
 
-# Sets api_tag and sync_tag to the images the environment runs now. They are read from AWS
-# rather than a local file, which would go stale once CI deploys too.
+# The scan pipeline Lambdas (infra/modules/scan_pipeline): the key of each in Terraform, which is
+# also the suffix of its function and ECR repository name, and the project folder of its image.
+scan_functions=(job-orchestrator olx-scraper listing-publisher)
+declare -gA scan_project=([job-orchestrator]=jobOrchestrator [olx-scraper]=olxScraper [listing-publisher]=listingPublisher)
+# job-orchestrator -> job_orchestrator, as in the Terraform variables and outputs.
+tf_key() { echo "${1//-/_}"; }
+
+# Sets api_tag and scan_tags[<function>] to the images the environment runs now. They are read
+# from AWS rather than a local file, which would go stale once CI deploys too.
+declare -gA scan_tags=()
 read_running_tags() {
   api_tag="$(image_tag "$(aws lightsail get-container-services --region "$region" \
     --service-name "$name-listings-api" \
     --query 'containerServices[0].currentDeployment.containers.api.image' --output text 2>/dev/null || true)")"
-  sync_tag="$(image_tag "$(aws lambda get-function --region "$region" --function-name "$name-sync" \
-    --query 'Code.ImageUri' --output text 2>/dev/null || true)")"
+  local fn
+  for fn in "${scan_functions[@]}"; do
+    scan_tags[$fn]="$(image_tag "$(aws lambda get-function --region "$region" --function-name "$name-$fn" \
+      --query 'Code.ImageUri' --output text 2>/dev/null || true)")"
+  done
+}
+
+# Prints -var <function>_image_tag=<tag> for every scan Lambda, empty tags when $1 is "empty".
+scan_tag_vars() {
+  local fn
+  for fn in "${scan_functions[@]}"; do
+    if [[ "${1:-}" == empty ]]; then
+      printf '%s\n' -var "$(tf_key "$fn")_image_tag="
+    else
+      printf '%s\n' -var "$(tf_key "$fn")_image_tag=${scan_tags[$fn]:-}"
+    fi
+  done
 }
 
 # ensure_ecr_repositories <auto approve: true|false>
@@ -101,34 +124,39 @@ read_running_tags() {
 # it names the Lightsail service's pull role, so targeting it would create Lightsail too.
 ensure_ecr_repositories() {
   if aws ecr describe-repositories --region "$region" \
-      --repository-names "$name-listings-api" "$name-sync" >/dev/null 2>&1; then
+      --repository-names "$name-listings-api" "${scan_functions[@]/#/$name-}" >/dev/null 2>&1; then
     return 0
   fi
   step "Creating the ECR repositories"
-  local approve_flag=()
+  local approve_flag=() tag_vars
   $1 && approve_flag=(-auto-approve)
+  mapfile -t tag_vars < <(scan_tag_vars empty)
   tf apply -input=false "${approve_flag[@]}" -var-file="$var_file" \
-    -var api_image_tag= -var sync_image_tag= \
+    -var api_image_tag= "${tag_vars[@]}" \
     -target=module.listing_api.aws_ecr_repository.api \
     -target=module.listing_api.aws_ecr_lifecycle_policy.api \
-    -target=module.sync_job.aws_ecr_repository.sync \
-    -target=module.sync_job.aws_ecr_lifecycle_policy.sync
+    -target=module.scan_pipeline.aws_ecr_repository.function \
+    -target=module.scan_pipeline.aws_ecr_lifecycle_policy.function
 }
 
-# Builds and pushes both images, then sets api_tag and sync_tag to the new tag.
+# Builds and pushes the API image and the three scan images, then sets api_tag and scan_tags.
 build_images() {
   # Same tag scheme as scripts/local/build-image.ps1.
-  local tag
+  local tag fn
   tag="$(git -C "$root" rev-parse --short HEAD)-$(date +%Y%m%d%H%M%S)"
   build_and_push listingApi toaletka-listings-api api_repository_url "$tag"
-  build_and_push syncJob toaletka-sync sync_repository_url "$tag"
   api_tag="$tag"
-  sync_tag="$tag"
+  # The scan images copy syncCommon/ too, so their build context is the repository root.
+  for fn in "${scan_functions[@]}"; do
+    build_and_push . "toaletka-$fn" "$(tf_key "$fn")_repository_url" "$tag" "${scan_project[$fn]}/Dockerfile"
+    scan_tags[$fn]="$tag"
+  done
 }
 
-# build_and_push <context dir> <local name> <repository output> <tag>
+# build_and_push <context dir> <local name> <repository output> <tag> [Dockerfile, relative to the root]
 build_and_push() {
-  local repo registry repo_region tag="$4"
+  local repo registry repo_region tag="$4" dockerfile=()
+  [[ -n "${5:-}" ]] && dockerfile=(-f "$root/$5")
   repo="$(tf_output "$3")"
   [[ -n "$repo" ]] || { echo "Terraform output $3 is empty; the ECR repository was not created." >&2; exit 1; }
   registry="${repo%%/*}"
@@ -136,7 +164,7 @@ build_and_push() {
 
   step "Building $2:$tag"
   # Lambda and Lightsail run x86_64; Lambda also rejects multi-platform manifests, hence --provenance=false.
-  docker build --platform linux/amd64 --provenance=false -t "$2:$tag" -t "$2:latest" "$root/$1"
+  docker build --platform linux/amd64 --provenance=false "${dockerfile[@]}" -t "$2:$tag" -t "$2:latest" "$root/$1"
 
   step "Pushing to $repo"
   aws ecr get-login-password --region "$repo_region" | docker login --username AWS --password-stdin "$registry"
@@ -152,15 +180,18 @@ build_and_push() {
   exit 1
 }
 
-# Writes infra/tfplan for api_tag and sync_tag. The plan holds secrets from the state.
+# Writes infra/tfplan for api_tag and scan_tags. The plan holds secrets from the state.
 tf_plan() {
-  if [[ -z "${api_tag:-}" || -z "${sync_tag:-}" ]]; then
-    echo "$env runs no images yet. Build them first." >&2
-    exit 1
-  fi
-  step "Terraform plan ($env: api_image_tag=$api_tag, sync_image_tag=$sync_tag)"
-  tf plan -input=false -out=tfplan -var-file="$var_file" \
-    -var api_image_tag="$api_tag" -var sync_image_tag="$sync_tag"
+  local fn tag_vars
+  for fn in api "${scan_functions[@]}"; do
+    if [[ ( $fn == api && -z "${api_tag:-}" ) || ( $fn != api && -z "${scan_tags[$fn]:-}" ) ]]; then
+      echo "$env runs no $fn image yet. Build the images first." >&2
+      exit 1
+    fi
+  done
+  mapfile -t tag_vars < <(scan_tag_vars)
+  step "Terraform plan ($env: api_image_tag=$api_tag, scan image tag=${scan_tags[olx-scraper]})"
+  tf plan -input=false -out=tfplan -var-file="$var_file" -var api_image_tag="$api_tag" "${tag_vars[@]}"
 }
 
 tf_apply_plan() {
@@ -219,7 +250,7 @@ state_empty() { [[ -z "$(tf state list)" ]]; }
 # the clients keeps their IDs and secrets, so tests/e2e/dev-cognito.env and the SYNC_CLIENT_SECRET
 # GitHub secret stay valid. The deployed UI client (modules/frontend) is not kept: its callback URL
 # is the CloudFront address, so it goes with CloudFront and the next deploy creates it again.
-keep_on_soft_destroy='^module\.common\.(aws_cognito_[a-z_]+\.[a-z_]+(\[[0-9]+\])?|random_id\.cognito_domain|aws_ssm_parameter\.admin_client_secret)$|^module\.sync_job\.(aws_cognito_user_pool_client\.sync|aws_ssm_parameter\.sync_client_secret)$'
+keep_on_soft_destroy='^module\.common\.(aws_cognito_[a-z_]+\.[a-z_]+(\[[0-9]+\])?|random_id\.cognito_domain|aws_ssm_parameter\.admin_client_secret)$|^module\.scan_pipeline\.(aws_cognito_user_pool_client\.sync|aws_ssm_parameter\.sync_client_secret)$'
 
 # tf_plan_destroy <hard: true|false>
 # Writes infra/tfplan. Hard destroys everything in the state. Soft destroys every resource except
@@ -228,7 +259,9 @@ keep_on_soft_destroy='^module\.common\.(aws_cognito_[a-z_]+\.[a-z_]+(\[[0-9]+\])
 tf_plan_destroy() {
   local hard="$1" targets=() address
   # Destroy ignores the image tags, but the variables have no default.
-  local vars=(-var-file="$var_file" -var api_image_tag= -var sync_image_tag=)
+  local vars=(-var-file="$var_file" -var api_image_tag=) tag_vars
+  mapfile -t tag_vars < <(scan_tag_vars empty)
+  vars+=("${tag_vars[@]}")
   if $hard; then
     step "Terraform destroy plan ($env, hard: everything, Cognito included)"
     tf plan -destroy -input=false -out=tfplan "${vars[@]}"

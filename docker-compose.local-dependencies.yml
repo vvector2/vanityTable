@@ -1,4 +1,4 @@
-# Local dependencies for development: LocalStack emulating DynamoDB and S3.
+# Local dependencies for development: LocalStack emulating DynamoDB, S3 and SQS.
 # Started by launch (scripts/local/launch.ps1) through WSL (Docker runs inside WSL, not on Windows).
 #
 # Pinned to 4.9: newer LocalStack images require an auth token.
@@ -12,7 +12,7 @@ services:
       - "4566:4566"
     environment:
       # S3 holds the searches' reference images (AI search).
-      SERVICES: dynamodb,s3
+      SERVICES: dynamodb,s3,sqs
       AWS_DEFAULT_REGION: eu-central-1
     volumes:
       - ./scripts/local/localstack-init:/etc/localstack/init/ready.d:ro

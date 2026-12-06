@@ -1,0 +1,6 @@
+# The build context is the repository root; send only what the image copies.
+*
+!jobOrchestrator/requirements-lambda.txt
+!jobOrchestrator/src/
+!syncCommon/sync_common/
+**/__pycache__/

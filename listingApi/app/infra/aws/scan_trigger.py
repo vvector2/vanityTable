@@ -1,10 +1,15 @@
-"""Starts the sync Lambda for a manual scan. See docs/domain.md, section Scan job."""
+"""Starts a scan's saga: puts a ScanRequested message on the orchestrator queue (SQS).
+
+See docs/feature/SyncScaling.Feature.md. The message shape is defined in
+syncCommon/sync_common/messages.py; it is written here by hand, since the API does not depend
+on that package: `{"type": "ScanRequested", "jobId": ..., "searchId": ...}`.
+"""
 
 import json
 import logging
 from typing import Any
 
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 
 logger = logging.getLogger(__name__)
 
@@ -14,33 +19,22 @@ class ScanTriggerFailed(Exception):
 
 
 class ScanTrigger:
-    """Invokes the sync Lambda asynchronously with the job and search ids in the payload
-    (`{"job_id": ..., "search_id": ...}`).
+    """Sends the job to the orchestrator queue. The endpoint follows AWS_ENDPOINT_URL_SQS or
+    AWS_ENDPOINT_URL (LocalStack in local runs and the e2e test).
 
-    Without a function name (local runs) nothing is invoked; the job waits until it times out
-    or a local sync reports it (quickSync -JobId).
+    Without a queue URL nothing is sent; the job waits until it times out.
     """
 
-    def __init__(self, lambda_client: Any, function_name: str | None) -> None:
-        self._lambda = lambda_client
-        self._function_name = function_name
+    def __init__(self, sqs_client: Any, queue_url: str | None) -> None:
+        self._sqs = sqs_client
+        self._queue_url = queue_url
 
     def request_scan(self, job_id: str, search_id: str) -> None:
-        if not self._function_name:
-            logger.warning(
-                "SCAN_FUNCTION_NAME not set, scan job %s was not sent to the sync job; "
-                "run it with: quickSync -JobId %s -SearchId %s",
-                job_id,
-                job_id,
-                search_id,
-            )
+        if not self._queue_url:
+            logger.warning("SCAN_QUEUE_URL not set, scan job %s of search %s was not sent", job_id, search_id)
             return
+        body = {"type": "ScanRequested", "jobId": job_id, "searchId": search_id}
         try:
-            # "Event" queues the run and returns 202 at once; the run itself takes minutes.
-            self._lambda.invoke(
-                FunctionName=self._function_name,
-                InvocationType="Event",
-                Payload=json.dumps({"job_id": job_id, "search_id": search_id}).encode("utf-8"),
-            )
-        except ClientError as error:
+            self._sqs.send_message(QueueUrl=self._queue_url, MessageBody=json.dumps(body))
+        except (ClientError, BotoCoreError) as error:
             raise ScanTriggerFailed(str(error)) from error

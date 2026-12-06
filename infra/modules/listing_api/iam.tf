@@ -43,10 +43,10 @@ data "aws_iam_policy_document" "api" {
     resources = ["arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter${var.anthropic_api_key_parameter}"]
   }
 
-  # POST /scan-job starts a sync run with an async invoke.
+  # POST /scan-job starts a scan: ScanRequested on the orchestrator queue.
   statement {
-    actions   = ["lambda:InvokeFunction"]
-    resources = ["arn:aws:lambda:${var.region}:${data.aws_caller_identity.current.account_id}:function:${var.sync_function_name}"]
+    actions   = ["sqs:SendMessage"]
+    resources = [var.scan_queue_arn]
   }
 }
 

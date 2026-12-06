@@ -83,7 +83,7 @@ try {
 
     if ($exitCode -ne 0) {
         Write-Host "==> Test failed. Container logs (last 80 lines each):" -ForegroundColor Yellow
-        Invoke-Wsl "$compose logs --no-color --tail 80 sync-job listing-api fake-olx"
+        Invoke-Wsl "$compose logs --no-color --tail 80 job-orchestrator olx-scraper listing-publisher listing-api fake-olx"
         Write-Host "Traces and screenshots: tests\e2e\test-results (open a trace with: pipenv run playwright show-trace <trace.zip>)"
     }
 } finally {

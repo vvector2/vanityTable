@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys the whole stack from your machine: Terraform infra, the API and sync images, and the UI.
+# Deploys the whole stack from your machine: Terraform infra, the API and scan pipeline images, and the UI.
 # CI uses scripts/ci/plan.sh and scripts/ci/apply.sh instead.
 # Usage: ./scripts/local/deploy.sh --env dev|prod [--skip-images] [--skip-ui] [--yes] [--plan-only | --apply-plan]
 #   --env           Environment: settings and AWS account from infra/environments/<env>.tfvars,

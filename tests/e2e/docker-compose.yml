@@ -17,8 +17,8 @@ services:
     ports:
       - "4566:4566"
     environment:
-      # S3 holds the searches' reference images (AI search).
-      SERVICES: dynamodb,s3
+      # S3 holds the searches' reference images (AI search), SQS the scan pipeline's queues.
+      SERVICES: dynamodb,s3,sqs
       AWS_DEFAULT_REGION: eu-central-1
     volumes:
       - ../../scripts/local/localstack-init:/etc/localstack/init/ready.d:ro
@@ -42,32 +42,62 @@ services:
       timeout: 3s
       retries: 20
 
-  sync-job:
+  # The scan pipeline (docs/feature/SyncScaling.Feature.md): each Lambda image runs syncCommon's
+  # local_sqs_worker instead of the Lambda runtime, reading its queue on LocalStack like an
+  # event source mapping. Built from the repository root, since the images also copy syncCommon/.
+  job-orchestrator:
     build:
-      context: ../../syncJob
-    # The local Lambda Invoke API instead of the Lambda runtime emulator: it runs "Event"
-    # invokes in the background like Lambda does (the emulator runs them synchronously).
-    entrypoint: ["python3", "-m", "local.local_lambda", "--host", "0.0.0.0", "--port", "9001"]
-    command: []
-    shm_size: "1gb"
-    environment:
+      context: ../..
+      dockerfile: jobOrchestrator/Dockerfile
+    entrypoint: ["python3", "-m", "sync_common.local_sqs_worker"]
+    command: ["--queue", "toaletka-scan-orchestrator", "--batch-size", "10", "--name", "orchestrator"]
+    working_dir: /var/task
+    environment: &scan-env
       LISTING_API_URL: http://listing-api:8000
       COGNITO_TOKEN_URL: ${COGNITO_TOKEN_URL:?see tests/e2e/README.md}
       COGNITO_CLIENT_ID: ${SYNC_CLIENT_ID:?see tests/e2e/README.md}
       COGNITO_CLIENT_SECRET: ${SYNC_CLIENT_SECRET:?set SYNC_CLIENT_SECRET, see tests/e2e/README.md}
-      COGNITO_SCOPE: ${LISTINGS_SCOPE_PREFIX}/create searches/read
+      COGNITO_SCOPE: ${LISTINGS_SCOPE_PREFIX}/create ${LISTINGS_SCOPE_PREFIX}/read searches/read
       AWS_DEFAULT_REGION: eu-central-1
+      AWS_ENDPOINT_URL_SQS: http://localstack:4566
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      ORCHESTRATOR_QUEUE_URL: http://localstack:4566/000000000000/toaletka-scan-orchestrator
+      SCRAPER_QUEUE_URL: http://localstack:4566/000000000000/toaletka-scan-scraper
+      PUBLISHER_QUEUE_URL: http://localstack:4566/000000000000/toaletka-scan-publisher
+    depends_on:
+      localstack:
+        condition: service_healthy
+
+  olx-scraper:
+    build:
+      context: ../..
+      dockerfile: olxScraper/Dockerfile
+    entrypoint: ["python3", "-m", "sync_common.local_sqs_worker"]
+    command: ["--queue", "toaletka-scan-scraper", "--concurrency", "4", "--batch-size", "1", "--name", "scraper"]
+    shm_size: "1gb"
+    environment:
+      <<: *scan-env
       OLX_BASE_URL: http://fake-olx:8080/oferty/q-{query}/
-      PAGE_DELAY_SECONDS: "0"
+      PAGE_JITTER_SECONDS: "0"
       PAGE_ATTEMPTS: "1"
     depends_on:
+      localstack:
+        condition: service_healthy
       fake-olx:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('localhost', 9001), 2)"]
-      interval: 2s
-      timeout: 3s
-      retries: 20
+
+  listing-publisher:
+    build:
+      context: ../..
+      dockerfile: listingPublisher/Dockerfile
+    entrypoint: ["python3", "-m", "sync_common.local_sqs_worker"]
+    command: ["--queue", "toaletka-scan-publisher", "--batch-size", "10", "--name", "publisher"]
+    working_dir: /var/task
+    environment: *scan-env
+    depends_on:
+      localstack:
+        condition: service_healthy
 
   listing-api:
     build:
@@ -84,8 +114,7 @@ services:
       AWS_ENDPOINT_URL: http://localstack:4566
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
-      SCAN_FUNCTION_NAME: toaletka-sync-local
-      AWS_ENDPOINT_URL_LAMBDA: http://sync-job:9001
+      SCAN_QUEUE_URL: http://localstack:4566/000000000000/toaletka-scan-orchestrator
       USAGE_TABLE_NAME: Usage
       IMAGES_BUCKET: toaletka-search-images
       # Presigned image URLs are opened by the browser on the host, not inside Compose.
@@ -93,8 +122,6 @@ services:
       AI_PROVIDER: fake
     depends_on:
       localstack:
-        condition: service_healthy
-      sync-job:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]

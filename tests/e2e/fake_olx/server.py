@@ -1,14 +1,15 @@
 """Fake OLX for the end-to-end test: serves saved fixture results instead of live OLX.
 
-The sync job's browser bot reads `window.__PRERENDERED_STATE__` from the results page
-(syncJob/src/bots/olx_browser_bot.py), so this server embeds fixtures/ads.json in a page the
+OlxScraper's browser bot reads `window.__PRERENDERED_STATE__` from the results page
+(olxScraper/src/bots/olx_browser_bot.py), so this server embeds fixtures/ads.json in a page the
 same way. Live OLX is never called from tests (.claude/rules/olx-adapter.md).
 
 Routes:
-- GET /oferty/q-<query>/   results page (one page, every ad from the fixture)
-- GET /img/<name>.svg      placeholder photo, so the UI shows an image
-- GET /_requests           how many results pages were served, per path (for test checks)
-- GET /health              healthcheck
+- GET /oferty/q-<query>/[?page=N]  results page N; every ad of the fixture is on its own page
+                                   (totalPages = number of ads), so a scan fans out into pages
+- GET /img/<name>.svg              placeholder photo, so the UI shows an image
+- GET /_requests                   how many results pages were served, per path and query (for test checks)
+- GET /health                      healthcheck
 
 Run: python server.py [--port 8080]
 """
@@ -20,6 +21,7 @@ import threading
 from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 FIXTURE = Path(__file__).parent / "fixtures" / "ads.json"
 PHOTO_SVG = (
@@ -32,19 +34,20 @@ served = Counter()
 served_lock = threading.Lock()
 
 
-def results_page(public_url: str) -> str:
+def results_page(public_url: str, page_number: int) -> str:
     fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
-    ads = fixture["ads"]
-    for ad in ads:
+    all_ads = fixture["ads"]
+    for ad in all_ads:
         ad["photos"] = [f"{public_url}/img/{ad['id']}.svg"]
         ad["url"] = f"{public_url}/d/oferta/{ad['id']}.html"
+    ads = all_ads[page_number - 1 : page_number]
     state = {
         "listing": {
             "listing": {
                 "ads": ads,
-                "totalElements": len(ads),
-                "visibleElements": len(ads),
-                "totalPages": 1,
+                "totalElements": len(all_ads),
+                "visibleElements": len(all_ads),
+                "totalPages": len(all_ads),
             }
         }
     }
@@ -71,8 +74,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, "application/json", body)
         elif path.startswith("/oferty/q-"):
             with served_lock:
-                served[path] += 1
-            self.send(200, "text/html; charset=utf-8", results_page(self.public_url).encode("utf-8"))
+                served[self.path] += 1
+            query = parse_qs(urlsplit(self.path).query)
+            page_number = int(query.get("page", ["1"])[0])
+            self.send(200, "text/html; charset=utf-8", results_page(self.public_url, page_number).encode("utf-8"))
         elif path.startswith("/img/") and path.endswith(".svg"):
             label = html.escape(path[len("/img/"):-len(".svg")])
             self.send(200, "image/svg+xml", PHOTO_SVG.format(label=label).encode("utf-8"))

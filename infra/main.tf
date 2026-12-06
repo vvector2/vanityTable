@@ -2,9 +2,11 @@
 # See docs/awsArchitecture.md, section Terraform.
 
 locals {
-  # Named here, not read from module.sync_job: sync_job already depends on listing_api,
-  # and listing_api needs the name to invoke the Lambda for manual scans.
-  sync_function_name = "${var.name}-sync"
+  # Built here, not read from module.scan_pipeline: scan_pipeline already depends on listing_api,
+  # and listing_api needs the orchestrator queue to start scans. Matches modules/scan_pipeline/sqs.tf.
+  scan_queue_name = "${var.name}-scan-orchestrator"
+  scan_queue_arn  = "arn:aws:sqs:${var.region}:${var.aws_account_id}:${local.scan_queue_name}"
+  scan_queue_url  = "https://sqs.${var.region}.amazonaws.com/${var.aws_account_id}/${local.scan_queue_name}"
 }
 
 module "common" {
@@ -27,7 +29,8 @@ module "listing_api" {
   scan_jobs_table_arn   = module.common.scan_jobs_table_arn
   searches_table_name   = module.common.searches_table_name
   searches_table_arn    = module.common.searches_table_arn
-  sync_function_name    = local.sync_function_name
+  scan_queue_url        = local.scan_queue_url
+  scan_queue_arn        = local.scan_queue_arn
   cognito_issuer        = module.common.cognito_issuer
   listings_scope_prefix = module.common.listings_scope_prefix
   searches_scope_prefix = module.common.searches_scope_prefix
@@ -56,18 +59,28 @@ module "frontend" {
   searches_scope_prefix = module.common.searches_scope_prefix
 }
 
-module "sync_job" {
-  source = "./modules/sync_job"
+# Was module "sync_job": keeps the Cognito machine client and its SSM secret (and so the
+# SYNC_CLIENT_SECRET of the e2e test). The old Lambda, its ECR repository, role and the
+# 30-minute EventBridge rule are destroyed.
+moved {
+  from = module.sync_job
+  to   = module.scan_pipeline
+}
 
-  name               = var.name
-  function_name      = local.sync_function_name
-  image_tag          = var.sync_image_tag
-  schedule_enabled   = var.sync_schedule_enabled
-  olx_query          = var.olx_query
-  max_pages          = var.max_pages
-  page_delay_seconds = var.page_delay_seconds
-  log_retention_days = var.sync_log_retention_days
-  # Upload stays off until the API has a deployment to receive it.
+module "scan_pipeline" {
+  source = "./modules/scan_pipeline"
+
+  name = var.name
+  image_tags = {
+    job_orchestrator  = var.job_orchestrator_image_tag
+    olx_scraper       = var.olx_scraper_image_tag
+    listing_publisher = var.listing_publisher_image_tag
+  }
+  scraper_concurrency = var.scraper_concurrency
+  max_pages           = var.max_pages
+  page_jitter_seconds = var.page_jitter_seconds
+  log_retention_days  = var.scan_log_retention_days
+  # Empty until the API has a deployment to receive the calls.
   listing_api_url       = var.api_image_tag == "" ? "" : module.listing_api.url
   cognito_user_pool_id  = module.common.cognito_user_pool_id
   cognito_token_url     = module.common.cognito_token_url

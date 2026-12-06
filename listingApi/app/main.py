@@ -70,9 +70,7 @@ def create_app() -> FastAPI:
     )
     app.state.images = ImageStore(s3, settings.images_bucket, presign_s3)
     app.state.criteria_model = create_criteria_model(settings)
-    app.state.scan_trigger = ScanTrigger(
-        boto3.client("lambda", region_name=settings.region), settings.scan_function_name
-    )
+    app.state.scan_trigger = ScanTrigger(boto3.client("sqs", region_name=settings.region), settings.scan_queue_url)
 
     app.add_middleware(
         CORSMiddleware,

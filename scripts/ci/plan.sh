@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Plan job of .github/workflows/deploy.yml. Builds and pushes both images and writes infra/tfplan;
+# Plan job of .github/workflows/deploy.yml. Builds and pushes the four images (API and scan pipeline) and writes infra/tfplan;
 # in GitHub Actions it also writes the resource changes to the run summary. Never prompts: on an
 # environment's first run it creates the ECR repositories (empty) without asking.
 # Usage: ./scripts/ci/plan.sh dev|prod

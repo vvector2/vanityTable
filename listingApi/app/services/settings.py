@@ -18,8 +18,8 @@ class Settings:
     allowed_origins: list[str]
     scan_jobs_table_name: str
     searches_table_name: str
-    # Sync Lambda that POST /scan-job invokes. Unset: POST /scan-job only records the job.
-    scan_function_name: str | None
+    # Orchestrator queue that POST /scan-job sends ScanRequested to. Unset: POST /scan-job only records the job.
+    scan_queue_url: str | None
     usage_table_name: str
     # Private bucket for the searches' reference images.
     images_bucket: str
@@ -49,7 +49,7 @@ def load_settings() -> Settings:
         allowed_origins=[o.strip() for o in origins.split(",") if o.strip()],
         scan_jobs_table_name=os.environ.get("SCAN_JOBS_TABLE_NAME", "ScanJobs"),
         searches_table_name=os.environ.get("SEARCHES_TABLE_NAME", "Searches"),
-        scan_function_name=os.environ.get("SCAN_FUNCTION_NAME") or None,
+        scan_queue_url=os.environ.get("SCAN_QUEUE_URL") or None,
         usage_table_name=os.environ.get("USAGE_TABLE_NAME", "Usage"),
         images_bucket=os.environ.get("IMAGES_BUCKET", "toaletka-search-images"),
         images_public_endpoint_url=os.environ.get("IMAGES_PUBLIC_ENDPOINT_URL") or None,

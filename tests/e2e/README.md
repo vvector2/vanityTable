@@ -21,14 +21,14 @@ AI search uses the API's fake model (`AI_PROVIDER=fake`): hard-coded answers, th
 | ------------ | --------------------------------------------------------------------- |
 | LocalStack   | Docker Compose (`docker-compose.yml`), DynamoDB tables and the image bucket from `scripts/local/localstack-init` |
 | Listings API | Docker Compose, built from `listingApi/Dockerfile`                    |
-| Sync job     | Docker Compose, built from `syncJob/Dockerfile`, behind `local/local_lambda.py` |
+| Scan pipeline | Docker Compose: the `jobOrchestrator`, `olxScraper` (4 workers) and `listingPublisher` images, each running `sync_common.local_sqs_worker` on its LocalStack SQS queue |
 | Fake OLX     | Docker Compose, `fake_olx/server.py` serving `fake_olx/fixtures/ads.json` (live OLX is never called) |
 | UI           | Docker Compose, Vite dev server (`ui.Dockerfile`) on http://localhost:5173 |
 | Cognito      | the real `dev` pool (sign-in and tokens); public settings in `dev-cognito.env` |
 | Test         | pytest + Playwright (Python) on your machine or the CI runner         |
 
 No AWS credentials are needed. The test needs three secrets: a dev pool user (`E2E_USERNAME`,
-`E2E_PASSWORD`) and the dev sync client's secret (`SYNC_CLIENT_SECRET`), which the sync job uses
+`E2E_PASSWORD`) and the dev sync client's secret (`SYNC_CLIENT_SECRET`), which the scan pipeline uses
 for its client-credentials token. If Terraform recreates the pool, its domain or an app client,
 refresh `dev-cognito.env` from `terraform output` (dev) and the secret from SSM.
 

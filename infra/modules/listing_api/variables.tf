@@ -32,9 +32,13 @@ variable "scan_jobs_table_arn" {
   type = string
 }
 
-variable "sync_function_name" {
-  description = "Sync Lambda that POST /scan-job invokes."
+variable "scan_queue_url" {
+  description = "Orchestrator queue that POST /scan-job sends ScanRequested to."
   type        = string
+}
+
+variable "scan_queue_arn" {
+  type = string
 }
 
 variable "cognito_issuer" {

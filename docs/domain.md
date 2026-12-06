@@ -1,6 +1,6 @@
 # Toaletka: Domain
 
-Date: 2026-12-05 | Status: describes the deployed model. Sections marked _(proposal)_ are not yet agreed.
+Date: 2026-12-06 | Status: describes the model; scan job progress fields from `feature/SyncScaling.Feature.md`. Sections marked _(proposal)_ are not yet agreed.
 
 The main entities, what they mean, and their key properties. Storage details are in `schema.md`, the API in `listingApiSwagger.json`, and how the parts run on AWS in `awsArchitecture.md`.
 
@@ -9,7 +9,7 @@ The main entities, what they mean, and their key properties. Storage details are
 ```
 User 1 --- * Search 1 --- * Listing
                 |
-                +--- * Scan job (one sync run of one search)
+                +--- * Scan job (one scan of one search)
 ```
 
 | Entity       | Meaning                                                                           |
@@ -18,7 +18,7 @@ User 1 --- * Search 1 --- * Listing
 | Search       | What the user is looking for: a title, criteria and a reference image. Owns its own listings. |
 | Criteria     | The filter inside a search: keywords, excluded words, price range, location.      |
 | Listing      | One OLX ad as seen by one search, with the user's decision on it.                 |
-| Scan job     | One sync run that fetches OLX for one search and uploads new listings.            |
+| Scan job     | One scan of one search: the state of the scan saga that fetches OLX and uploads new listings. |
 | Source listing | The adapter's normalized view of an ad, before it becomes a listing.           |
 
 ## Search
@@ -57,7 +57,7 @@ The user describes the search in Polish; Claude Haiku 5.5 turns the text into cr
 | `location`        | Optional `{ city, radiusKm }`                                                 |
 | `description`     | Free text up to 500 characters. Shown only; not used for matching.            |
 
-The sync job uses only the first keyword in the OLX query and does not yet apply the other criteria (`feature/SeachCriteria.Feature.md`, section 12).
+The scan uses only the first keyword in the OLX query and does not yet apply the other criteria (`feature/SeachCriteria.Feature.md`, section 12).
 
 ## Listing
 
@@ -87,31 +87,37 @@ new --accept--> saved
 
 | Status     | UI tab         | Meaning                                   |
 | ---------- | -------------- | ----------------------------------------- |
-| `new`      | To review      | Uploaded by the sync job, not decided yet |
+| `new`      | To review      | Uploaded by a scan, not decided yet       |
 | `saved`    | Accepted       | The user wants it                         |
 | `rejected` | Rejected       | Not wanted. It does not come back, even if the ad is edited. |
 
-- A listing is known by its `id`. Uploading a known listing again changes nothing (the API answers `409`), so a sync never overwrites a decision.
-- A deleted listing is no longer known; the next sync adds it again as `new` if the ad is still on OLX.
+- A listing is known by its `id`. Uploading a known listing again changes nothing (the API answers `409`), so a scan never overwrites a decision.
+- A deleted listing is no longer known; the next scan adds it again as `new` if the ad is still on OLX.
 
 Planned _(proposal)_: `match_score` (best fuzzy similarity), `expired` and `last_seen` (the ad left OLX), `price_at_decision`, and a `filtered` status for ads seen but not matching.
 
 ## Scan job
 
-One sync run of one search. A manual scan is started from the UI; the schedule starts one run that scans every active search, each under its own job.
+One scan of one search, and the state of its saga (`feature/SyncScaling.Feature.md`). Scans start from the UI only; there is no schedule.
 
 | Property     | Meaning                                                          |
 | ------------ | ---------------------------------------------------------------- |
 | `id`         | UUID                                                             |
 | `searchId`   | The search scanned; missing on old jobs                          |
 | `status`     | `created` → `running` → `succeeded` or `failed`                  |
+| `step`       | `analyzing` (page 1, to learn the page count) → `scraping` → `done` |
+| `totalPages` | Pages to scrape, known after the entry analysis                  |
+| `pagesDone`, `pagesFailed` | Pages reported so far (the API returns counts)     |
+| `matchedCount` | Listings found on the reported pages that passed the criteria  |
 | `createdAt`, `finishedAt` | ISO-8601 UTC                                        |
 | `error`      | Why it failed, up to 1000 characters                             |
 
 Rules:
 
-- Only one scan is active at a time, across all searches, so OLX sees one request stream. Starting a scan while one is `created` or `running` returns the active one.
-- A job still `created` or `running` after 15 minutes counts as `failed` (the Lambda was killed before it could report).
+- One active scan per search. Starting a scan of a search that has one `created` or `running` returns the active one. Scans of different searches run at the same time; OLX load is capped by the scraper's concurrency.
+- A page is recorded once, however often it is reported. When every page is in, the job is `succeeded` if all pages were scraped, otherwise `failed` ("N of M pages failed"). An HTTP 429 or captcha fails the job at once.
+- A finished job cannot change: a later status update is refused (`409`).
+- A job still `created` or `running` after 15 minutes counts as `failed` (the saga stalled).
 - Jobs are kept for 3 days.
 - **Last successful sync** (shown in the UI) is the finish time of the newest `succeeded` job.
 

@@ -71,29 +71,41 @@ variable "api_power" {
   }
 }
 
-# Sync job
+# Scan pipeline (docs/feature/SyncScaling.Feature.md)
 
-# No default, for the same reason as api_image_tag.
-variable "sync_image_tag" {
-  description = "Tag of the sync image in ECR, printed by scripts/local/build-sync-image.ps1. Pass \"\" only before the first push; it skips the Lambda."
+# No defaults, for the same reason as api_image_tag. scripts/local/build-scan-images.ps1 prints one
+# tag for all three images. Pass "" only before the first push; it skips that Lambda.
+variable "job_orchestrator_image_tag" {
+  description = "Tag of the JobOrchestrator image in ECR."
   type        = string
   nullable    = false
 }
 
-variable "sync_schedule_enabled" {
-  description = "Run the sync every 30 minutes. On in prod, off in dev (scans start from the UI or by hand)."
-  type        = bool
-  default     = false
+variable "olx_scraper_image_tag" {
+  description = "Tag of the OlxScraper image in ECR."
+  type        = string
+  nullable    = false
 }
 
-variable "olx_query" {
-  description = "Search phrase sent to OLX."
+variable "listing_publisher_image_tag" {
+  description = "Tag of the ListingPublisher image in ECR."
   type        = string
-  default     = "toaletki"
+  nullable    = false
+}
+
+variable "scraper_concurrency" {
+  description = "Most OLX results pages loaded at once, across all scans (OlxScraper maximum concurrency)."
+  type        = number
+  default     = 4
+
+  validation {
+    condition     = var.scraper_concurrency >= 2 && var.scraper_concurrency <= 1000
+    error_message = "scraper_concurrency must be 2 to 1000 (the SQS event source mapping limits)."
+  }
 }
 
 variable "max_pages" {
-  description = "Stop after this many result pages. Null means all pages."
+  description = "Most result pages per scan. Null means all pages."
   type        = number
   default     = null
 
@@ -103,24 +115,24 @@ variable "max_pages" {
   }
 }
 
-variable "page_delay_seconds" {
-  description = "Seconds between OLX results pages, plus a random 0 to 5 s. At 0.5-1 s OLX answered 403 after ~6 pages."
+variable "page_jitter_seconds" {
+  description = "Random wait of 0 to this many seconds before each OLX page load, so parallel loads are not in step."
   type        = number
-  default     = 15
+  default     = 5
 
   validation {
-    condition     = var.page_delay_seconds >= 0
-    error_message = "page_delay_seconds must not be negative."
+    condition     = var.page_jitter_seconds >= 0
+    error_message = "page_jitter_seconds must not be negative."
   }
 }
 
-variable "sync_log_retention_days" {
-  description = "Days the sync Lambda's CloudWatch logs are kept. CloudWatch has no size cap, so retention is what bounds the stored volume."
+variable "scan_log_retention_days" {
+  description = "Days the scan Lambdas' CloudWatch logs are kept. CloudWatch has no size cap, so retention is what bounds the stored volume."
   type        = number
   default     = 14
 
   validation {
-    condition     = contains([1, 3, 5, 7, 14, 30, 60, 90], var.sync_log_retention_days)
-    error_message = "sync_log_retention_days must be one of 1, 3, 5, 7, 14, 30, 60 or 90."
+    condition     = contains([1, 3, 5, 7, 14, 30, 60, 90], var.scan_log_retention_days)
+    error_message = "scan_log_retention_days must be one of 1, 3, 5, 7, 14, 30, 60 or 90."
   }
 }

@@ -66,22 +66,36 @@ output "api_url" {
 }
 
 
-# Sync job
+# Scan pipeline
 
-output "sync_repository_url" {
-  value = module.sync_job.repository_url
+output "job_orchestrator_repository_url" {
+  value = module.scan_pipeline.repository_urls["job-orchestrator"]
 }
 
-output "sync_function_name" {
-  value = module.sync_job.function_name
+output "olx_scraper_repository_url" {
+  value = module.scan_pipeline.repository_urls["olx-scraper"]
 }
 
+output "listing_publisher_repository_url" {
+  value = module.scan_pipeline.repository_urls["listing-publisher"]
+}
+
+output "scan_function_names" {
+  value = module.scan_pipeline.function_names
+}
+
+output "scan_queue_url" {
+  description = "Orchestrator queue; POST /scan-job sends ScanRequested here."
+  value       = module.scan_pipeline.queue_urls["orchestrator"]
+}
+
+# Named "sync" from before the scan pipeline; read by scripts/local/cognito-settings.ps1.
 output "sync_cognito_client_id" {
-  value = module.sync_job.cognito_client_id
+  value = module.scan_pipeline.cognito_client_id
 }
 
 output "sync_cognito_client_secret_parameter" {
-  value = module.sync_job.cognito_client_secret_parameter
+  value = module.scan_pipeline.cognito_client_secret_parameter
 }
 
 # Common

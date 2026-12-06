@@ -1,66 +1,52 @@
 <#
 .SYNOPSIS
-  Runs the sync job once locally: fetches the first OLX results page and uploads it to the local API.
+  Starts a scan of one search in the running local app, without the UI.
 
 .DESCRIPTION
-  Usage: quickSync [-Pages 1] [-Query toaletki] [-ApiUrl http://127.0.0.1:8000] [-JobId <id>] [-SearchId <id>]
+  Usage: quickSync -SearchId <id> [-Pages 1] [-JobId <id>]
   (scripts\win\quickSync.cmd calls this script)
-  - Needs the app running (launch.cmd in another window): it uploads to the local Listings API.
-  - Installs Python dependencies and Playwright Chromium when they are missing.
-  - The UI's scan button only creates a scan job locally (no Lambda to invoke); pass the id
-    the API logs as -JobId (and -SearchId), so this run reports on that job.
-  - -Query is used only when the API is not set; scans take the query from the search's keywords.
-  - Runs the Lambda handler through syncJob\src\local\run_local.py.
+  - Needs the app running (launch.cmd in another window): it puts a ScanRequested message on the
+    local orchestrator queue (LocalStack SQS), and the scan pipeline that launch runs does the rest.
+  - -Pages limits the OLX results pages scanned (default 1); 0 scans every page.
+  - -JobId reports on an existing scan job; by default a new job is created.
+  - Sends through syncCommon\sync_common\local_send_scan.py, in the jobOrchestrator environment.
+  - The UI's scan button does the same for every page; watch the job there.
 #>
 param(
-    # How many OLX results pages to fetch.
+    # Search to scan; the OLX query comes from its keywords.
+    [Parameter(Mandatory)][string]$SearchId,
+    # How many OLX results pages to scan; 0 means every page.
     [int]$Pages = 1,
-    [string]$Query = "toaletki",
-    # 127.0.0.1, not localhost: localhost tries IPv6 first and costs about 2 s per request.
-    [string]$ApiUrl = "http://127.0.0.1:8000",
-    # Scan job to report on, e.g. one created by the UI's scan button.
-    [string]$JobId,
-    # Search to scan (the query comes from its keywords). Without it, every active search is scanned.
-    [string]$SearchId
+    # Scan job to report on; default: a new one.
+    [string]$JobId
 )
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 
-Write-Host "==> Checking the Listings API at $ApiUrl" -ForegroundColor Cyan
+Write-Host "==> Checking the Listings API" -ForegroundColor Cyan
 try {
-    Invoke-RestMethod "$ApiUrl/health" -TimeoutSec 5 | Out-Null
+    Invoke-RestMethod "http://127.0.0.1:8000/health" -TimeoutSec 5 | Out-Null
 } catch {
-    throw "Listings API is not reachable at $ApiUrl. Start the app with launch.cmd first."
+    throw "Listings API is not reachable. Start the app with launch.cmd first."
 }
 
-Write-Host "==> Checking sync job dependencies" -ForegroundColor Cyan
 $env:PIPENV_VENV_IN_PROJECT = "1"
-Push-Location "$root\syncJob\src"
+Push-Location "$root\jobOrchestrator"
 try {
-    # pipenv finds syncJob\Pipfile from src; the venv lives next to it.
-    if (-not (Test-Path "..\.venv")) {
+    if (-not (Test-Path ".venv")) {
         python -m pipenv install --dev
         if ($LASTEXITCODE -ne 0) { throw "pipenv install failed" }
-        python -m pipenv run playwright install chromium
-        if ($LASTEXITCODE -ne 0) { throw "playwright install failed" }
     }
-
-    # The local API checks tokens from the dev pool (launch.ps1), so use the dev sync client.
-    # Its secret is read from SSM here, which needs AWS credentials for the dev account.
-    . "$PSScriptRoot\cognito-settings.ps1"
-    $cognito = Get-CognitoSettings -Env dev
-    $env:LISTING_API_URL = $ApiUrl
-    $env:COGNITO_TOKEN_URL = $cognito.TokenUrl
-    $env:COGNITO_CLIENT_ID = $cognito.SyncClientId
-    $env:COGNITO_CLIENT_SECRET = Get-SsmSecret $cognito.SyncClientSecretParameter
-    # searches/read loads the search; "searches" is the API's default searches scope prefix.
-    $env:COGNITO_SCOPE = "$($cognito.ScopePrefix)/create searches/read"
+    $env:AWS_ENDPOINT_URL_SQS = "http://localhost:4566"
     $env:AWS_DEFAULT_REGION = "eu-central-1"
+    $env:AWS_ACCESS_KEY_ID = "test"
+    $env:AWS_SECRET_ACCESS_KEY = "test"
 
-    Write-Host "==> Syncing $Pages page(s) from OLX" -ForegroundColor Cyan
-    $jobArgs = if ($JobId) { @("--job-id", $JobId) } else { @() }
-    $searchArgs = if ($SearchId) { @("--search-id", $SearchId) } else { @() }
-    python -m pipenv run python -m local.run_local --query $Query --max-pages $Pages @jobArgs @searchArgs
-    if ($LASTEXITCODE -ne 0) { throw "Sync failed" }
+    Write-Host "==> Requesting a scan of search $SearchId" -ForegroundColor Cyan
+    $scanArgs = @("--search-id", $SearchId)
+    if ($Pages -gt 0) { $scanArgs += @("--max-pages", $Pages) }
+    if ($JobId) { $scanArgs += @("--job-id", $JobId) }
+    python -m pipenv run python -m sync_common.local_send_scan @scanArgs
+    if ($LASTEXITCODE -ne 0) { throw "Could not request the scan" }
 } finally { Pop-Location }

@@ -1,6 +1,6 @@
 # Toaletka: Database schema
 
-Date: 2026-12-05 | Status: matches `infra/modules/common/dynamodb.tf`.
+Date: 2026-12-06 | Status: matches `infra/modules/common/dynamodb.tf`; ScanJobs progress attributes added (`feature/SyncScaling.Feature.md`).
 
 DynamoDB, region `eu-central-1`. Every table is on-demand (pay per request) and has a string partition key `id`. Table names get the environment prefix (`<name>-listings`, `<name>-searches`, `<name>-scan-jobs`, `<name>-usage`). What the entities mean: `domain.md`.
 
@@ -10,7 +10,7 @@ DynamoDB, region `eu-central-1`. Every table is on-demand (pay per request) and 
 | ----------- | ------------------------------ | ------------------- | ---------------------- | ----------- |
 | `Listings`  | Listings and their decisions   | yes                 | yes                    | no          |
 | `Searches`  | Searches and their criteria    | yes                 | yes                    | no          |
-| `ScanJobs`  | One item per sync run          | no                  | no                     | `expiresAt` |
+| `ScanJobs`  | One item per scan              | no                  | no                     | `expiresAt` |
 | `Usage`     | AI search tokens per user per day | no               | no                     | `expiresAt` |
 
 Decisions and criteria cannot be rebuilt, so their tables are protected. Scan jobs are short-lived status data.
@@ -72,6 +72,11 @@ A GSI key is one attribute, so the search and status pair is stored explicitly i
 | `createdAt`  | S    | ISO-8601 UTC                                        |
 | `finishedAt` | S    | Optional                                            |
 | `error`      | S    | Optional, up to 1000 characters                     |
+| `step`       | S    | Optional: `analyzing`, `scraping`, `done`           |
+| `totalPages` | N    | Optional, set after the entry analysis              |
+| `pagesDone`  | NS   | Optional, page numbers scraped                      |
+| `pagesFailed`| NS   | Optional, page numbers that failed                  |
+| `matchedCount` | N  | Optional, sum of matches over recorded pages        |
 | `expiresAt`  | N    | TTL, epoch seconds, 3 days after creation           |
 
 | GSI                    | Partition key | Sort key    | Projection |
@@ -98,12 +103,14 @@ Private bucket `<name>-search-images-*`, one JPEG per search at `searches/<userI
 | Page N                          | Query and skip `(N-1) * pageSize` items (fine at this scale)                            |
 | Counts per search               | Three queries on `searchStatus-firstSeenAt-index` with `Select=COUNT`                   |
 | Accept, reject, undo            | `GetItem` for `searchId`, then `UpdateItem` of `status`, `searchStatus`, `updatedAt`, conditioned on `searchId` |
-| Upload from the sync job        | `PutItem` with `attribute_not_exists(id)`, so a known listing is never overwritten      |
+| Upload from the scan pipeline   | `PutItem` with `attribute_not_exists(id)`, so a known listing is never overwritten      |
 | Admin delete                    | `DeleteItem` with `attribute_exists(id)`                                                |
 | Home screen                     | Query `userId-createdAt-index`, newest first                                            |
-| Active searches (sync job)      | Query `status-createdAt-index` with `status = active`                                   |
+| Active searches                 | Query `status-createdAt-index` with `status = active` (`GET /searches?status=active`)  |
 | Delete a search                 | Query its listings by the three `searchStatus` values, `BatchWriteItem` deletes, delete its image in S3, then delete the search |
 | Reserve AI tokens               | `UpdateItem` `ADD tokens` on `<userId>#<day>` with `attribute_not_exists(tokens) OR tokens <= limit - reserved`; afterwards `ADD` the difference to the real count |
-| Active scan, last success       | Query `kind-createdAt-index`, newest first, filtered by `status`                        |
+| Active scan, last success       | Query `kind-createdAt-index`, newest first, filtered by `status` (and `searchId` for the active scan of one search) |
+| Scan progress                   | `UpdateItem` `SET` status, step, `totalPages`, conditioned on `status IN (created, running)`; a failed condition on an existing job is `409` |
+| Record a page                   | `UpdateItem` `ADD pagesDone` (or `pagesFailed`) `:page`, `matchedCount :matched`, conditioned on the page not being in the set yet, so a repeated message counts once |
 
 GSI reads are eventually consistent: after a status change the UI removes the listing locally instead of trusting an instant re-fetch.

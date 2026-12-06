@@ -5,10 +5,6 @@ environment = "prod"
 aws_account_id = "231112632464"
 name           = "toaletka"
 
-# Run the sync every 30 minutes. Scans can also be started from the UI.
-sync_schedule_enabled = true
-olx_query             = "toaletki"
-
 # custom_domain = {
 #   name             = "toaletka.example.com"
 #   hosted_zone_name = "example.com"

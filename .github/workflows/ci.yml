@@ -26,14 +26,22 @@ jobs:
         with:
           python-version: "3.12"
       - name: Lint
-        run: pipx run ruff==0.17.1 check syncJob listingApi tests
+        run: pipx run ruff==0.17.1 check syncCommon jobOrchestrator olxScraper listingPublisher listingApi tests
       - name: Compile
-        run: python -m compileall -q syncJob/src listingApi/app
+        run: python -m compileall -q syncCommon/sync_common jobOrchestrator/src olxScraper/src listingPublisher/src listingApi/app
+      - run: pip install pipenv
+      # Scan pipeline (docs/feature/SyncScaling.Feature.md): plain unit tests with fakes, no browser or AWS.
+      # syncCommon has no environment of its own; its tests run in jobOrchestrator's.
+      - name: Scan pipeline tests
+        run: |
+          for project in jobOrchestrator olxScraper listingPublisher; do
+            (cd "$project" && pipenv sync --dev && pipenv run pytest -q)
+          done
+          (cd jobOrchestrator && pipenv run pytest -q ../syncCommon/tests --rootdir ../syncCommon)
       # moto stands in for DynamoDB and S3, the fake model for Anthropic: no credentials needed.
       - name: Listings API tests
         working-directory: listingApi
         run: |
-          pip install pipenv
           pipenv sync --dev
           pipenv run pytest -q
 
